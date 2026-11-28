@@ -662,3 +662,15 @@ panne.
 - **Règle** : avant de déclarer fausse une date rendue par le modèle, la recalculer en code
   (`date(...).weekday()`). Les bornes des semaines sont désormais données en clair dans le prompt
   (`libre._semaines`), ce qui reste utile, mais la correction ne devait pas partir d'un calcul de tête.
+
+## L-065 — J'ai demandé à Yann un créneau que l'espace parent affichait déjà (2026-11-28)
+
+- **Symptôme** : après avoir noté les RDV de décembre, j'ai demandé à Yann « dis-moi la date et l'heure
+  du bilan semestriel ». La page « RDV bilans semestriels » de l'espace parent montrait déjà notre
+  inscription (mercredi 9/12, 13 h 30, bouton « Se désinscrire » sur la ligne). Réponse : « tout est
+  noté dedans, va voir toi-même ».
+- **Cause** : l'outil `ecole_bilans` ne rend que l'état ouvert/fermé du tableau ; je me suis arrêté à
+  ce que l'outil disait au lieu de lire la page.
+- **Règle** : avant toute question factuelle à Yann (date, heure, montant, qui a payé), chercher dans
+  l'espace parent, les mails, la base (notes des charges comprises) et l'agenda. On ne demande que ce
+  qui n'est écrit nulle part, en disant où on a cherché.
