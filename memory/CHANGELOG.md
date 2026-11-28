@@ -1,6 +1,10 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-28 — Le billet « arrivée Rio, retour Campinas » est suivi à son vrai prix
+- Une alerte de vols peut revenir d'une autre ville que sa destination ; Pépites l'affiche « retour depuis Campinas »
+  et le digest du matin a une ligne « Billets combinés » avec le prix réel du billet (relevé SerpAPI).
+
 ## 2026-11-28 — La veille de l'école lit aussi les tableaux
 - Nos tours de fleurs et d'encas, et notre créneau de bilan semestriel, arrivent tout seuls dans l'agenda
   dès qu'ils sont sur l'espace parent, annoncés dans le message de la veille.

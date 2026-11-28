@@ -1263,3 +1263,14 @@ Orly ↔ Campinas tombe 5 à 8 % au-dessus du vrai prix combiné (3 179 € cont
 suit donc les deux destinations en aller-retour, sans code, et son nom dit comment la lire. Coût accepté :
 le relevé du matin donne une tendance, pas le prix exact du billet combiné, qui se vérifie à la main sur
 Google Flights. Le suivi exact (billet combiné relevé tel quel) demanderait de changer MaxVoyage.
+
+## D-081 — Le billet combiné se relève à son vrai prix par SerpAPI (2026-11-28, remplace D-080)
+
+Yann : « je veux le vrai prix, pas la tendance ». La moyenne des deux allers-retours (D-080) est abandonnée le soir
+même. Les mesures : la page multi-destination de Google n'a pas de données sans JavaScript ; l'appel direct au
+service interne est refusé (signature exigée) ; un navigateur sans fenêtre est bloqué, et le contourner reviendrait
+à passer une détection de robots, ce qui est exclu. SerpAPI (clé déjà en place dans MaxVoyage, plan gratuit de
+250 recherches par mois) rend le prix du billet à 0 à 1,4 % de la page Google. L'alerte porte `retour_depuis`
+(migration 039). MaxVoyage relève 3 combinaisons par matin, dans `backend/combine.py` (voir son DECISIONS.md :
+le filtre `stops=2` de SerpAPI écartait un billet valable, il n'est pas envoyé). Coût accepté : chaque combinaison
+est revue tous les 3 jours, pas chaque jour, et le vol retour exact n'est pas détaillé.

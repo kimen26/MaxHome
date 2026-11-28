@@ -466,6 +466,9 @@ ORY→RVN : 12 réponses vides sur 12, ORY→KEF : 9 sur 12 ; vide = échec de l
       proposé avec une date fausse (le modèle calcule les « demain » des mails).
 
 ## Parking
+- MaxVoyage : 3 tests de `tests/test_press.py` rouges, datés sur la Toussaint 2026 passée (vus le 2026-11-28,
+  hors périmètre HO-MV1). Billet combiné : une combinaison qui ne rend aucune offre reste « jamais relevée » et
+  reprend un des 3 appels SerpAPI chaque matin (`combine.combos_a_relever`).
 - Bot : pas de commande pour choisir le financement d'un extra (D-075) ; `valider <charge>` peut
   valider un extra « à financer » sans passer par le choix (2026-11-28).
 - Feuille d'une charge, section Virement : cas « libellé variable sans mouvement du mois » testé
