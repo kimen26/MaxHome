@@ -674,3 +674,14 @@ panne.
 - **Règle** : avant toute question factuelle à Yann (date, heure, montant, qui a payé), chercher dans
   l'espace parent, les mails, la base (notes des charges comprises) et l'agenda. On ne demande que ce
   qui n'est écrit nulle part, en disant où on a cherché.
+
+## L-066 — J'ai livré une estimation de prix à la place du prix demandé (2026-11-28)
+
+**Symptôme** : Yann demandait l'alerte prix d'un billet « arrivée Rio, retour Campinas ». J'ai livré une alerte qui
+suivait la moyenne de deux allers-retours (5 à 8 % d'écart mesuré) parce que MaxVoyage ne savait pas faire mieux.
+Réponse de Yann : « je veux le vrai prix, pas la tendance, bosse un peu ».
+**Cause** : j'ai pris la limite de l'outil en place pour la limite du besoin, sans chercher d'autre source (une clé
+SerpAPI qui lit ces billets dormait déjà dans MaxVoyage).
+**Règle** : un prix, un montant, une date demandés se livrent exacts. Si l'outil en place ne sait pas, chercher
+d'abord les autres sources déjà disponibles (clés, API, intégrations du projet voisin) ; une estimation ne se livre
+qu'annoncée comme telle et acceptée par Yann.
