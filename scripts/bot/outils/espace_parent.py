@@ -133,9 +133,11 @@ def ecole_tours(client, origine, depuis=None):
 
 
 def ecole_bilans(client, origine):
-    """Inscriptions aux RDV bilans semestriels : {"etat": "ferme" | "ouvert" | "inconnu", "url"}."""
+    """Inscriptions aux RDV bilans semestriels : {"etat": "ferme" | "ouvert" | "inconnu", "url", "creneau"} ;
+    `creneau` = notre créneau {date, heure} ou None."""
     html = _page(client, origine + CHEMIN_BILANS)
-    return {"etat": ecole_pages.etat_bilans(html), "url": origine + CHEMIN_BILANS}
+    return {"etat": ecole_pages.etat_bilans(html), "url": origine + CHEMIN_BILANS,
+            "creneau": ecole_pages.creneau_bilan(html, aujourdhui())}
 
 
 def ecole_fichier(client, origine, url, octets_max=OCTETS_MAX):

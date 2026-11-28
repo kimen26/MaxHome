@@ -52,7 +52,7 @@ def test_etat_bilans_ferme_sans_accent_ni_casse():
 def test_l_outil_rend_l_etat_et_l_url():
     session, origine = connexion_vers(OUVERTE)()
     from outils import executer_lecture
-    assert executer_lecture(ep.NOM_BILANS, session=session, origine=origine) == {"etat": "ouvert", "url": URL}
+    assert executer_lecture(ep.NOM_BILANS, session=session, origine=origine) == {"etat": "ouvert", "url": URL, "creneau": None}
 
 
 @pytest.mark.parametrize("chemin", ["/parent/facturation", "/parent/tableau/fleurs-plantes-lundi", "/parent/messagerie"])

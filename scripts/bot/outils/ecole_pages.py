@@ -232,3 +232,45 @@ def etat_bilans(html):
     if section is None:
         return ETAT_INCONNU
     return ETAT_FERME if "ferme" in _norm(_texte(section)) else ETAT_OUVERT
+
+
+_RE_JOUR_TABLEAU = re.compile(r"(\d{1,2}) ([a-z]+)")
+_RE_HEURE_CRENEAU = re.compile(r"(\d{1,2})\s*h\s*(\d{2})?")
+MOIS_ANNEE_MAX = 6
+
+
+def _date_sans_annee(texte, aujourdhui):
+    """« mercredi 09 décembre » -> date ISO, année la plus proche de `aujourdhui` ; « » si illisible."""
+    m = _RE_JOUR_TABLEAU.search(_norm(texte).replace("1er", "1"))
+    if not m or m.group(2) not in _MOIS:
+        return ""
+    candidats = []
+    for annee in (aujourdhui.year - 1, aujourdhui.year, aujourdhui.year + 1):
+        try:
+            candidats.append(date(annee, _MOIS[m.group(2)], int(m.group(1))))
+        except ValueError:
+            continue
+    if not candidats:
+        return ""
+    plus_proche = min(candidats, key=lambda d: abs((d - aujourdhui).days))
+    return plus_proche.isoformat() if abs((plus_proche - aujourdhui).days) <= MOIS_ANNEE_MAX * 31 else ""
+
+
+def creneau_bilan(html, aujourdhui):
+    """Notre créneau de bilan (premier bouton « Se désinscrire ») : {"date": aaaa-mm-jj, "heure": "HH:MM"}, ou None.
+    Aucun nom ni identifiant de formulaire ne sort."""
+    section = _soup(html).select_one(".section-contactform")
+    if section is None:
+        return None
+    for table in section.find_all("table"):
+        lignes = table.find_all("tr")
+        entete = lignes[0].find("th") if lignes else None
+        iso = _date_sans_annee(_texte(entete), aujourdhui) if entete else ""
+        if not iso:
+            continue
+        for tr in lignes[1:]:
+            heure = tr.select_one("td.first")
+            h = _RE_HEURE_CRENEAU.search(_norm(_texte(heure))) if heure else None
+            if h and tr.select_one("button.unregistration"):
+                return {"date": iso, "heure": f"{int(h.group(1)):02d}:{h.group(2) or '00'}"}
+    return None

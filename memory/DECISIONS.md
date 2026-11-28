@@ -1241,3 +1241,14 @@ pas ». Trois réponses, deux en données, une à l'écran :
 - **Électricité, alimentation…** (charges qui restent sur le commun) : la vue Destinataires les montre
   dans un groupe repliable « Prélevé sur Bourso Joint · rien à faire », sans case, hors des totaux
   (`chargesSurCommun`). Les cacher faisait croire qu'elles manquaient.
+
+## D-079 — Les tableaux de l'espace parent vont dans l'agenda par du code, sans modèle (2026-11-28, élargit D-076)
+
+Yann : « quand je te demande de checker le site, regarde les messages, les tableaux, les images, les
+documents… faut industrialiser ça, que ça ne coûte (presque) rien ». Les tableaux (fleurs du lundi, encas
+du matin, inscription au bilan semestriel) sont des données structurées : la veille les lit à chaque
+passage (deux GET de plus par le registre) et crée nos tours et notre créneau dans l'agenda par du code
+pur (`ecole_tableaux.py`), sans appel au modèle. Le créneau du bilan se reconnaît au bouton « Se
+désinscrire » (`ecole_pages.creneau_bilan`). Même règle que D-076 : création seulement, annoncée dans le
+message de la veille. Coût accepté : un tour déplacé sur le site crée le nouveau jour mais laisse l'ancien
+dans l'agenda ; l'annonce le signale, la suppression se fait d'un mot au bot.

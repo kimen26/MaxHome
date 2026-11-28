@@ -1,6 +1,9 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-28 — La veille de l'école lit aussi les tableaux
+- Nos tours de fleurs et d'encas, et notre créneau de bilan semestriel, arrivent tout seuls dans l'agenda
+  dès qu'ils sont sur l'espace parent, annoncés dans le message de la veille.
 ## 2026-11-28 — Ce qui reste sur le compte commun se voit
 - Budget · Mois : sous les virements à faire, « Prélevé sur Bourso Joint · rien à faire » montre
   l'électricité, l'alimentation et les autres prélèvements, sans case à cocher.

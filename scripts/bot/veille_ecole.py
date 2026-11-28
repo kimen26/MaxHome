@@ -213,9 +213,10 @@ def ecrire_etat(chemin, etat):
 
 
 def passer(lire_mails_, lire_espace_, envoyer, envoyer_fichiers, resumer, telecharger, maintenant,
-           chemin_etat=FICHIER_ETAT, agender=None):
+           chemin_etat=FICHIER_ETAT, agender=None, tableaux=None):
     """Un passage complet. `envoyer(texte)`, `envoyer_fichiers(liste)` postent au foyer. `agender(blocs)` met les
-    rendez-vous lus dans l'agenda et rend les lignes à annoncer (D-076). Retourne le code de sortie."""
+    rendez-vous lus dans l'agenda et rend les lignes à annoncer (D-076). `tableaux()` fait de même pour les tableaux
+    de l'espace parent, sans modèle. Retourne le code de sortie."""
     etat = lire_etat(chemin_etat)
     mails = lire_mails_()
     espace = lire_espace_()
@@ -225,7 +226,7 @@ def passer(lire_mails_, lire_espace_, envoyer, envoyer_fichiers, resumer, telech
     nouveaux, vus = decider(etat, trouves, maintenant.date())
     echecs, alertes = compter_echecs(etat, lus)
     texte = texte_annonce(nouveaux, resumer)
-    lignes = agenda_ecole(nouveaux, agender)
+    lignes = agenda_ecole(nouveaux, agender) + agenda_tableaux(tableaux)
     if lignes:
         ajouts = "\n".join([AGENDA_TITRE, *lignes, AGENDA_ERREUR])
         texte = f"{texte}\n\n{ajouts}" if texte else ajouts
@@ -263,6 +264,17 @@ def agenda_ecole(nouveaux, agender):
         return agender(ecrits)
     except Exception as exc:  # l'agenda ne bloque jamais l'annonce
         log.error("agenda de l'école impossible (%s)", type(exc).__name__)
+        return []
+
+
+def agenda_tableaux(tableaux):
+    """Lignes « ajouté à l'agenda » venues des tableaux de l'espace parent ; [] si rien ou en cas d'échec (journalisé)."""
+    if not tableaux:
+        return []
+    try:
+        return tableaux()
+    except Exception as exc:  # les tableaux ne bloquent jamais l'annonce
+        log.error("tableaux de l'école impossibles (%s)", type(exc).__name__)
         return []
 
 
@@ -307,12 +319,39 @@ def main():
 
     def chat_id():
         return chat.setdefault("id", destination(donnees))
-    return passer(lambda: lire_mails(donnees), lambda: lire_espace(ecole_espace.ouvrir),
+    connexion = {}
+
+    def ouvrir():  # une seule connexion à l'espace parent par passage, partagée par la lecture et les tableaux
+        if "session" not in connexion:
+            connexion["session"] = ecole_espace.ouvrir()
+        return connexion["session"]
+    return passer(lambda: lire_mails(donnees), lambda: lire_espace(ouvrir),
                   lambda texte: telegram.envoyer(chat_id(), texte),
                   lambda fichiers: telegram.envoyer_fichiers(chat_id(), fichiers),
                   lambda contenu, question: outils.resumer(contenu, question, outil="veille_ecole"),
                   telecharger_medias, datetime.now(), agender=lambda blocs: _agender(blocs, claude_cli, ecole_agenda,
-                                                                                     outils, agenda))
+                                                                                     outils, agenda),
+                  tableaux=lambda: _tableaux(ouvrir, outils, agenda))
+
+
+def _tableaux(ouvrir, outils, agenda):
+    """Tableaux de l'espace parent -> agenda, sans modèle : lectures par le registre, création par agenda_creer."""
+    import ecole_tableaux
+    from outils import espace_parent as ep
+    try:
+        session, origine = ouvrir()
+    except ep.EspaceParentNonConfigure:
+        return []
+    tours = outils.executer_lecture(ep.NOM_TOURS, session=session, origine=origine)
+    bilans = outils.executer_lecture(ep.NOM_BILANS, session=session, origine=origine)
+    saisies = ecole_tableaux.saisies_tableaux(tours, bilans, datetime.now().date())
+    if not saisies:
+        return []
+    agenda.assurer_inscrit()
+
+    def lire(debut, fin):
+        return outils.executer_lecture(agenda.NOM_LIRE, session=agenda.ouvrir_session(), debut=debut, fin=fin)
+    return ecole_tableaux.synchroniser(saisies, lire, agenda.agenda_creer)
 
 
 def _agender(blocs, claude_cli, ecole_agenda, outils, agenda):
