@@ -19,17 +19,20 @@ import { euros } from "./calc.js";
 import { $, txt, toast, MOIS } from "../socle/ui-base.js";
 import { caseACocher, caseCycle } from "../socle/blocs.js";
 import { brancherCycles } from "../socle/blocs-cycle.js";
-import { construireGroupes, preparerBasculeGroupe } from "./groupes-virements.js";
+import { construireGroupes, preparerBasculeGroupe, chargesSurCommun } from "./groupes-virements.js";
 import { construireGroupesCategories, CLE_VIREMENTS } from "./groupes-categories.js";
 import { SANS_PRENOM, valeurAffichee, preparerBascule as preparerBasculeLigne, appliquerBascule as appliquerBasculeLigne,
   annulerBascule as annulerBasculeLigne, ecrireBascule as ecrireBasculeLigne } from "./coche-ligne.js";
 import { estAutomatique } from "./automatique.js";
+import { compteCommun } from "./compte-charge.js";
 import { libelleACompleter } from "./libelle-virement.js";
 import { htmlBlocLibelle, brancherBlocLibelle } from "./bloc-libelle-virement.js";
 import { htmlRepereNote } from "./note-charge.js";
 import { estMoisPaiement, montantCumule, montantCycleEstime, prochainMoisPaiement } from "./reserve.js";
 import { recurrentReserveDe as recurrentReserveDeCharge, mouvementPaiementDe as mouvementPaiementDeRecurrent } from "./virement-charge.js";
 
+// Clé de pli du groupe informatif des charges restées sur le commun (jamais une clé de trajet).
+const CLE_SUR_COMMUN = "commun";
 const CLE_VUE = "maxhome.budget.vueCharges";
 const lireVue = () => { try { return localStorage.getItem(CLE_VUE) === "categories" ? "categories" : "destinataires"; } catch { return "destinataires"; } };
 const ecrireVue = (v) => { try { localStorage.setItem(CLE_VUE, v); } catch { /* stockage indisponible : pas mémorisé, pas bloquant */ } };
@@ -188,6 +191,29 @@ export function creerUiMoisListe(api, etat, cb, { basculerMouvement }) {
     </div>`;
   }
 
+  /** Groupe INFORMATIF « Prélevé sur <commun> · rien à faire » : les charges qui restent sur le
+   *  compte commun principal. Repliable (même clé de pli `deplies`), sans case, sans action, et
+   *  hors de tout total à faire/fait. Vide s'il n'y a rien à montrer. */
+  function groupeSurCommun() {
+    const charges = chargesSurCommun(etat);
+    if (!charges.length) return "";
+    const nom = compteCommun(etat.comptes)?.nom ?? "le compte commun";
+    const deplie = deplies.has(CLE_SUR_COMMUN);
+    const total = charges.reduce((s, c) => s + Math.abs(c.montant_centimes), 0);
+    return `<div class="ml-groupe ml-groupe-info${deplie ? " ouvert" : ""}">
+      <button type="button" class="mvt gv-groupe gv-info" data-ml-groupe="${CLE_SUR_COMMUN}" aria-expanded="${deplie}">
+        <span class="ml-auto-espace" aria-hidden="true"></span>
+        <span class="mvt-corps"><span class="mvt-titre">Prélevé sur ${txt(nom)} · rien à faire</span>
+          <span class="mvt-trajet">${charges.length} ligne${charges.length > 1 ? "s" : ""}</span></span>
+        <span class="mvt-droite"><span class="mono mvt-montant pale">${euros(total)}</span></span>
+      </button>
+      ${deplie ? `<div class="ml-sous-lignes">${charges.map((c) => `<div class="mois-charge ml-info-ligne">
+        <div class="mc-libelle"><span class="mc-nom">${txt(c.libelle)}</span></div>
+        <span class="mono mvt-montant pale">${euros(Math.abs(c.montant_centimes))}</span>
+      </div>`).join("")}</div>` : ""}
+    </div>`;
+  }
+
   function rendreDestinataires() {
     const groupes = construireGroupes(etat);
     // Un groupe coché dont une ligne attend encore son paiement de réserve reste à faire.
@@ -199,8 +225,8 @@ export function creerUiMoisListe(api, etat, cb, { basculerMouvement }) {
     const totalAFaire = aFaire.reduce((s, g) => s + Math.abs(g.totalManuel), 0); // sans l'automatique (D-057)
     const totalFaits = faits.reduce((s, g) => s + Math.abs(g.total), 0);
     cb.majEnTeteAFaire(aFaire.length, totalAFaire);
-    $("#mvts-a-faire").innerHTML = aFaire.length ? aFaire.map(ligneGroupeTrajet).join("")
-      : `<p class="vide">Rien à faire ce mois-ci.</p>`;
+    $("#mvts-a-faire").innerHTML = (aFaire.length ? aFaire.map(ligneGroupeTrajet).join("")
+      : `<p class="vide">Rien à faire ce mois-ci.</p>`) + groupeSurCommun();
     $("#mvts-faits").innerHTML = faits.map(ligneGroupeTrajet).join("");
     return { n: faits.length, total: totalFaits };
   }

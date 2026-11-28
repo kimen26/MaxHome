@@ -87,3 +87,11 @@ button.gv-groupe {
 .fv-ligne { margin:0 0 4px; overflow-wrap:anywhere; }
 .fv-reserve, .fv-aide { margin:0 0 6px; font-size:14px; color:var(--texte-2); overflow-wrap:anywhere; }
 .fv-virement .fv-aide { flex-basis:100%; }
+/* Groupe informatif « Prélevé sur <commun> · rien à faire » : texte secondaire, sans case, rien
+   d'alerte. Bouton plein-largeur de 48 px minimum, qui grandit avec le texte (aucune hauteur
+   fixe) ; le libellé passe à la ligne plutôt que de déborder (320 px). */
+.ml-groupe-info .gv-info { min-height:48px; align-items:center; }
+.ml-groupe-info .mvt-titre { font-weight:400; color:var(--texte-2); overflow-wrap:anywhere; }
+.ml-groupe-info .mois-charge { cursor:default; }
+.ml-groupe-info .mois-charge:hover .mc-nom { color:inherit; }
+.ml-groupe-info .mc-nom { color:var(--texte-2); overflow-wrap:anywhere; }

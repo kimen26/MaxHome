@@ -1225,3 +1225,19 @@ Risque d'oubli d'un extra en attente : il apparaît dans le bilan du bot.
   privé, écriture de grammaire directe comprise (« resto 25 » dit entre nous s'écrit, annulable). Seule
   exception : une conversation entre Claudia et Yann (« ok », émoji, ou le modèle dit `bavardage`) ne reçoit
   que 👀. Dans le doute, le bot répond. Contre-avis donné : l'écriture directe d'une phrase non adressée.
+
+## D-078 — Ce qui reste sur le commun se voit ; BPCE part vers la Caisse d'Épargne ; bons Carrefour (2026-11-28)
+
+Yann, comparant le mois de novembre à sa feuille : « l'électricité ou l'assurance BPCE, on ne les voit
+pas ». Trois réponses, deux en données, une à l'écran :
+- **BPCE Assurances** : son récurrent « charge » était éteint et pointait vers Bourso Joint Épargne. Il
+  est rallumé vers Caisse Épargne Joint (« faut envoyer sur l'autre banque ») : la charge rejoint le
+  trajet Bourso Joint → Caisse Épargne Joint, avec le crédit, le LDD et les frais bancaires.
+- **Bons d'achat Carrefour** : 750 € générés chaque mois depuis Bourso Joint. Ce n'est pas un virement
+  entre comptes, mais c'est un geste mensuel à ne pas oublier : un compte « Carrefour (bons d'achat) »
+  (non commun) et un récurrent `fixe` de 750 €, donc un trajet à cocher comme les autres, sans code
+  neuf. Les mouvements ne touchent pas au calcul des parts (`calc.js`) : les 750 € font partie de
+  l'alimentation, ils ne s'ajoutent pas.
+- **Électricité, alimentation…** (charges qui restent sur le commun) : la vue Destinataires les montre
+  dans un groupe repliable « Prélevé sur Bourso Joint · rien à faire », sans case, hors des totaux
+  (`chargesSurCommun`). Les cacher faisait croire qu'elles manquaient.

@@ -1,6 +1,11 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-28 — Ce qui reste sur le compte commun se voit
+- Budget · Mois : sous les virements à faire, « Prélevé sur Bourso Joint · rien à faire » montre
+  l'électricité, l'alimentation et les autres prélèvements, sans case à cocher.
+- L'assurance BPCE part vers la Caisse d'Épargne Joint avec le crédit, et les bons d'achat Carrefour
+  (750 € par mois depuis Bourso Joint) sont à cocher chaque mois.
 ## 2026-11-28 — Le bot se débrouille, accuse réception, et parle pareil partout
 - Le bot met 👀 sur chaque message dès qu'il l'a lu, affiche « écrit… » tant qu'il travaille, et dit
   ce qu'il fait si ça dure (« Je lis les mails de l'école… »).

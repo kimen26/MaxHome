@@ -6,7 +6,7 @@ import { detailRegle, regleBasculee, motPartage } from "../frontend/budget/repar
 import { compteDeCharge, compteSource, optionsCompte, aAutreCompte, choisirCompte, compteCommun } from "../frontend/budget/compte-charge.js";
 import { etatDuMois, texteAFaireVide } from "../frontend/budget/etat-mois.js";
 import { champsCycle, valeurCourante, valeurAffichee, prochaineValeur, SANS_PRENOM, champsMouvementLie, preparerBascule, appliquerBascule, annulerBascule, ecrireBascule } from "../frontend/budget/coche-ligne.js";
-import { construireGroupes, preparerBasculeGroupe, lignesAFaire, lignesFaites } from "../frontend/budget/groupes-virements.js";
+import { construireGroupes, preparerBasculeGroupe, lignesAFaire, lignesFaites, chargesSurCommun } from "../frontend/budget/groupes-virements.js";
 import { construireGroupesDestinataires, totalGroupe, comptageValidation, trierGroupesDestinataires, totauxParSource, CLE_COMMUN } from "../frontend/budget/par-destinataire.js";
 
 // Cas réel : Comptes 2026, février. Doit TOUJOURS donner Yann -3 236,15 ±1 ct.
@@ -813,5 +813,34 @@ assert.equal(refus.message, "Saisis d'abord le montant de Assurance.");
   assert.deepEqual(optionsFinancement("egales", etatRegles, { avecAFinancer: true }).map((o) => o.valeur),
     ["joint", "chacun", "a_financer"]);
   assert.equal(FINANCEMENT_INITIAL, "a_financer");
+}
+// ---------- Charges restées sur le commun (informatif, groupes-virements.js) ----------
+{
+  const c = (id, extra = {}) => ({ id, libelle: `C${id}`, regle: "egales", actif: true, ponctuel: false, ...extra });
+  const etat = {
+    comptes: [{ id: 1, nom: "Commun", commun: true }, { id: 2, nom: "Livret" }],
+    charges: [
+      c(1), // sur le commun : incluse
+      c(2), // envoyée ailleurs : exclue
+      c(3, { ponctuel: true }), // ponctuelle : exclue
+      c(4, { regle: "perso", payeur: "Yann" }), // un seul payeur : exclue
+      c(5), // à financer : exclue
+      c(6), // montant 0 : exclue
+      c(7), // ligne absente : exclue
+      c(8, { actif: false }), // inactive : exclue
+      c(9), // incluse, après la 1 (ordre des charges)
+    ],
+    recurrents: [{ id: 50, mode: "charge", charge_id: 2, actif: true, compte_vers: 2 }],
+    lignes: {
+      1: { montant_centimes: -50000 }, 2: { montant_centimes: -10000 }, 3: { montant_centimes: -1000 },
+      4: { montant_centimes: -2000 }, 5: { montant_centimes: -3000, financement: "a_financer" },
+      6: { montant_centimes: 0 }, 8: { montant_centimes: -4000 }, 9: { montant_centimes: -7000 },
+    },
+  };
+  assert.deepEqual(chargesSurCommun(etat), [
+    { id: 1, libelle: "C1", montant_centimes: -50000 },
+    { id: 9, libelle: "C9", montant_centimes: -7000 },
+  ]);
+  assert.deepEqual(chargesSurCommun({ ...etat, charges: [] }), []);
 }
 console.log("test_calc OK");

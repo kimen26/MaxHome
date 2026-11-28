@@ -136,3 +136,22 @@ export function preparerBasculeGroupe(g, membres) {
   const cibles = g.fait ? lignesFaites(g) : lignesAFaire(g); // l'automatique n'est jamais une cible (D-057)
   return { valeurCible, cibles: cibles.map((l) => ({ type: l.type, id: l.id })) };
 }
+
+/**
+ * Charges qui RESTENT sur le compte commun principal ce mois-ci (prélèvements : rien à virer,
+ * mais il faut le savoir). Informatif : ne forme jamais un groupe à cocher et n'entre dans aucun
+ * total à faire/fait. Exclut : ponctuelles, inactives, envoyées ailleurs, payées par un seul
+ * (règle « perso » : pas le commun), sans montant ce mois-ci, ou « à financer » (pas encore
+ * tranché). Ordre de `etat.charges`.
+ * @returns [{ id, libelle, montant_centimes }]
+ */
+export function chargesSurCommun(etat) {
+  return etat.charges
+    .filter((c) => !c.ponctuel && c.actif !== false && c.regle !== "perso"
+      && compteDeCharge(c, etat.recurrents) === null)
+    .flatMap((c) => {
+      const l = etat.lignes[c.id];
+      if (!l || !montantLigne(l) || l.financement === "a_financer") return [];
+      return [{ id: c.id, libelle: c.libelle, montant_centimes: montantLigne(l) }];
+    });
+}

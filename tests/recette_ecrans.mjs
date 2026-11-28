@@ -515,6 +515,24 @@ const GESTES = [
       if (cases) throw new Error(`mois-virement-automatique : ${cases} case(s) cochable(s) sur un virement automatique.`);
       await page.waitForTimeout(150);
     } },
+  // Groupe informatif « Prélevé sur <commun> · rien à faire » (charges restées sur le commun) :
+  // déplié, une ligne lecture seule par charge, sans case. Données factices seulement.
+  { ecran: "mois", moduleDefaut: "mois", nom: "mois-sur-commun",
+    geste: async (page) => {
+      await page.click('#mois-vue-charges [data-vue-charges="destinataires"]');
+      const ouverts = page.locator(".ml-groupe.ouvert [data-ml-groupe]");
+      while (await ouverts.count()) await ouverts.first().click();
+      const groupe = page.locator('#mvts-a-faire [data-ml-groupe="commun"]');
+      await groupe.scrollIntoViewIfNeeded();
+      await groupe.click();
+      await page.waitForSelector(".ml-groupe-info.ouvert .ml-info-ligne", { timeout: 3000 });
+      const cases = await page.locator(".ml-groupe-info [data-cycle], .ml-groupe-info .case").count();
+      if (cases) throw new Error(`mois-sur-commun : ${cases} case(s) dans le groupe informatif.`);
+      // Vue écran (pas fullPage, L-016) : l'en-tête du groupe centré, barres fixes à leur vraie place.
+      await groupe.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(SORTIE, `mois-sur-commun-vue-${page.viewportSize().width}.png`) });
+    } },
   // Fiche d'une tâche (D-041) : Réglages · Tâches, tap sur une ligne.
   { ecran: "taches-rec", moduleDefaut: "taches-rec", nom: "fiche-tache",
     geste: async (page) => {
