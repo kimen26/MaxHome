@@ -1252,3 +1252,14 @@ pur (`ecole_tableaux.py`), sans appel au modèle. Le créneau du bilan se reconn
 désinscrire » (`ecole_pages.creneau_bilan`). Même règle que D-076 : création seulement, annoncée dans le
 message de la veille. Coût accepté : un tour déplacé sur le site crée le nouveau jour mais laisse l'ancien
 dans l'agenda ; l'annonce le signale, la suppression se fait d'un mot au bot.
+
+## D-080 — Un vol « arrivée dans une ville, retour depuis une autre » se suit par ses deux allers-retours (2026-11-28)
+
+Yann veut une alerte pour un voyage qui arrive à Rio et repart de Campinas. MaxVoyage ne relève que des
+allers-retours, et la page Google des billets combinés ne se lit pas sans navigateur (`fast_flights`
+échoue sur sa réponse, mesuré). Les compagnies calculent un billet combiné à peu près comme la moitié
+de chacun des deux allers-retours : mesuré le 2026-11-28, la moyenne des allers-retours Orly ↔ Rio et
+Orly ↔ Campinas tombe 5 à 8 % au-dessus du vrai prix combiné (3 179 € contre 3 016 € pour trois). L'alerte
+suit donc les deux destinations en aller-retour, sans code, et son nom dit comment la lire. Coût accepté :
+le relevé du matin donne une tendance, pas le prix exact du billet combiné, qui se vérifie à la main sur
+Google Flights. Le suivi exact (billet combiné relevé tel quel) demanderait de changer MaxVoyage.
