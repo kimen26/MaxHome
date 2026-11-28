@@ -70,6 +70,7 @@ export function resumeAlerte(a, nomDe) {
   return [
     a.type === "weekend" ? `Week-ends ${formatPeriode(a.debut, a.fin)}` : `${a.periode_libelle} · ${formatPeriode(a.debut, a.fin)}`,
     nuits, villes(a.destinations, nomDe),
+    a.retour_depuis?.length ? `retour depuis ${villes(a.retour_depuis, nomDe)}` : null,
     a.prix_max_pp_centimes != null ? `bon plan sous ${prixRond(a.prix_max_pp_centimes)}/pers` : null,
     a.directs_seulement ? "directs" : null,
     a.active ? null : "en pause",

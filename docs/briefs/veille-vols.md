@@ -68,6 +68,9 @@ Montants en **centimes entiers** (invariant MaxHome n° 4). Dates `AAAA-MM-JJ`.
   prix par personne est au plus égal au seuil.
 - `tendance` : `"nouveau"` (combinaison jamais relevée la veille), `"baisse"` (moins cher que
   la veille, `baisse_pp_centimes` renseigné), sinon `null`.
+- `retour_depuis`, `ville_retour` : champs additifs d'une offre (version 1 inchangée). Code IATA
+  et nom de la ville de retour d'un billet combiné (arrivée Rio, retour Campinas) ; `null` pour un
+  aller-retour classique. L'écran Pépites affiche « retour depuis Campinas » dans la ligne du vol.
 - `presse` : bons plans de la veille presse des 14 derniers jours qui touchent un de nos
   créneaux (`matched_window` non nul), 15 au plus, du plus récent au plus ancien. Champs
   inconnus à `null`.
@@ -103,6 +106,7 @@ Correspondance des champs `veille_alertes` → `alerts` (MaxVoyage) :
 | `recherches_max` | `max_queries` | |
 | `adultes`, `enfants_naissances` | `adults`, `child_birthdates` (JSON) | |
 | `active` | `active` | |
+| `retour_depuis` (codes IATA) ou null | `return_from` | billet combiné : retour depuis une autre ville que la destination (migration 039) ; null = retour depuis la destination |
 
 Pour que l'app propose les destinations par nom de ville, l'instantané `pepites.json` porte aussi
 `aeroports` : la liste des aéroports connus de MaxVoyage, `[{"code", "ville", "pays"}]`, triée

@@ -111,4 +111,23 @@ test("villes et résumé d'alerte lisibles, code brut si l'aéroport est inconnu
   assert.match(r, /7 à 14 nuits · Lisbonne, XYZ · bon plan sous 300 €\/pers · directs · en pause$/);
 });
 
+test("billet combiné : « retour depuis » dans le résumé d'alerte et la ligne de vol, rien de changé sans le champ", () => {
+  const nomDe = (c) => ({ GIG: "Rio de Janeiro", VCP: "Campinas" }[c] ?? null);
+  const base = { type: "vacances", periode_libelle: "Brésil", debut: "2027-04-30", fin: "2027-05-09",
+    nuits_min: 8, nuits_max: 9, destinations: ["GIG"], prix_max_pp_centimes: null, directs_seulement: false, active: true };
+  const sans = resumeAlerte(base, nomDe);
+  assert.equal(resumeAlerte({ ...base, retour_depuis: null }, nomDe), sans);
+  assert.doesNotMatch(sans, /retour depuis/);
+  assert.match(resumeAlerte({ ...base, retour_depuis: ["VCP"] }, nomDe), /Rio de Janeiro · retour depuis Campinas$/);
+  assert.match(resumeAlerte({ ...base, retour_depuis: ["XYZ"] }, nomDe), /retour depuis XYZ$/);
+  const offre = { escales: 1, compagnies: ["LATAM"], duree_aller_min: 700 };
+  assert.equal(ligneVol({ ...offre, retour_depuis: null, ville_retour: null }), ligneVol(offre));
+  assert.match(clair(ligneVol({ ...offre, retour_depuis: "VCP", ville_retour: "Campinas" })), /^retour depuis Campinas · 1 escale/);
+  assert.match(ligneVol({ ...offre, retour_depuis: "VCP" }), /^retour depuis VCP · /);
+});
+
+test("le formulaire d'alerte n'envoie jamais retour_depuis (le PATCH ne l'efface pas)", () => {
+  assert.equal("retour_depuis" in valeursAlerte(saisie({ retour_depuis: ["VCP"] })), false);
+});
+
 console.log(`${n} tests OK`);

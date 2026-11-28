@@ -40,7 +40,8 @@ export function duree(minutes) {
 /** « Direct · Transavia · 3 h 15 » ; une escale ou plus le dit en toutes lettres. */
 export function ligneVol(offre) {
   const escales = offre.escales === 0 ? "Direct" : `${offre.escales} escale${offre.escales > 1 ? "s" : ""}`;
-  return [escales, (offre.compagnies ?? []).join(", "), duree(offre.duree_aller_min)].filter(Boolean).join(" · ");
+  const retour = offre.retour_depuis ? `retour depuis ${offre.ville_retour ?? offre.retour_depuis}` : "";
+  return [retour, escales, (offre.compagnies ?? []).join(", "), duree(offre.duree_aller_min)].filter(Boolean).join(" · ");
 }
 
 /** Repères d'une offre, chacun avec son libellé (jamais la couleur seule) : bon plan (prix sous
