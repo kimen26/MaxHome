@@ -843,4 +843,63 @@ assert.equal(refus.message, "Saisis d'abord le montant de Assurance.");
   ]);
   assert.deepEqual(chargesSurCommun({ ...etat, charges: [] }), []);
 }
+// ---------- extra avancé par l'un (lignes.avance_par, migration 040) ----------
+{
+  const charges = [
+    { id: 1, libelle: "Loyer test", categorie: "Logement", regle: "egales" },
+    { id: 2, libelle: "Voyage test", categorie: "Loisirs", regle: "egales", ponctuel: true },
+    { id: 3, libelle: "Robot test", categorie: "Maison", regle: "egales", ponctuel: true },
+    { id: 4, libelle: "Prorata test", categorie: "Maison", regle: "proport", ponctuel: true },
+    { id: 5, libelle: "Clé test", categorie: "Maison", regle: "cle", cle_pct: 80, ponctuel: true },
+    { id: 6, libelle: "Perso test", categorie: "Maison", regle: "perso", payeur: "Yann", ponctuel: true },
+  ];
+  const revenus = { Claudia: 250000, Yann: 280000 };
+  const fixes = { 1: { montant_centimes: -100000 } };
+  const sans = calculer(charges, fixes, revenus);
+  const avec = (extra) => calculer(charges, { ...fixes, ...extra }, revenus);
+
+  // AC2 : une avance ne change ni aVerser, ni totalCommun, ni parts ; elle reste aux catégories.
+  const a = avec({ 2: { montant_centimes: -287000, avance_par: "Claudia" } });
+  assert.deepEqual(a.aVerser, sans.aVerser);
+  assert.equal(a.totalCommun, sans.totalCommun);
+  assert.deepEqual(a.parts, sans.parts);
+  assert.equal(a.parCategorie.Loisirs, -287000);
+  assert.equal(a.parAvance, -287000);
+  assert.equal(sans.parAvance, 0);
+  assert.equal(sans.soldeRemboursements, null);
+  assert.equal(compteDansLeCommun({ montant_centimes: -100, avance_par: "Yann" }), false);
+
+  // AC3 : la part suit la règle effective, un test par règle.
+  assert.deepEqual(a.remboursements, [
+    { charge_id: 2, payeur: "Claudia", doit: "Yann", part_centimes: 143500, rembourse: false },
+  ]);
+  const prop = avec({ 4: { montant_centimes: -53000, avance_par: "Claudia" } });
+  assert.equal(prop.remboursements[0].part_centimes, 28000, "proport : 280000/530000 de 53000");
+  const cle = avec({ 5: { montant_centimes: -10000, avance_par: "Claudia" } });
+  assert.equal(cle.remboursements[0].part_centimes, 2000, "cle 80 % pour Claudia : Yann doit 20 %");
+  const regleMois = avec({ 3: { montant_centimes: -10000, regle: "proport", avance_par: "Yann" } });
+  assert.equal(regleMois.remboursements[0].doit, "Claudia", "la règle du mois prime sur celle de la charge");
+  assert.equal(regleMois.remboursements[0].part_centimes, 4717);
+
+  // AC4 : avances croisées, un seul virement net ; une ligne remboursée n'entre pas ; rien dû = null.
+  const croise = avec({
+    2: { montant_centimes: -287000, avance_par: "Claudia" },
+    3: { montant_centimes: -49999, avance_par: "Yann" },
+  });
+  assert.deepEqual(croise.soldeRemboursements, { de: "Yann", vers: "Claudia", montant_centimes: 118500 });
+  const rembourse = avec({
+    2: { montant_centimes: -287000, avance_par: "Claudia" },
+    3: { montant_centimes: -49999, avance_par: "Yann", rembourse_le: "2026-11-20T10:00:00Z" },
+  });
+  assert.deepEqual(rembourse.soldeRemboursements, { de: "Yann", vers: "Claudia", montant_centimes: 143500 });
+  assert.equal(rembourse.remboursements[1].rembourse, true);
+  const tout = avec({ 2: { montant_centimes: -287000, avance_par: "Claudia", rembourse_le: "2026-11-20T10:00:00Z" } });
+  assert.equal(tout.soldeRemboursements, null);
+
+  // AC5 : donnée corrompue = erreur.
+  assert.throws(() => avec({ 2: { montant_centimes: -100, avance_par: "Inconnu" } }), /avance_par/);
+  assert.throws(() => avec({ 2: { montant_centimes: 100, avance_par: "Claudia" } }), /dépense/);
+  assert.throws(() => avec({ 6: { montant_centimes: -100, avance_par: "Yann" } }), /perso/);
+}
+
 console.log("test_calc OK");

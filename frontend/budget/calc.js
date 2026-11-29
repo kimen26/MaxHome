@@ -47,9 +47,51 @@ export function financementLigne(ligne) {
 /** Vrai si la ligne entre dans le calcul du commun (virements, total, reste à vivre) : un nombre
  *  brut, un financement null ou « chacun ». « a_financer » et « joint » en sortent. */
 export const compteDansLeCommun = (ligne) => {
+  if (avanceLigne(ligne) !== null) return false;
   const f = financementLigne(ligne);
   return f === null || f === "chacun";
 };
+
+/** Prénom du membre qui a avancé la ligne (colonne `lignes.avance_par`, migration 040), `null` sinon.
+ *  Une ligne avec `avance_par` est une avance, quoi que dise son financement. */
+export const avanceLigne = (ligne) =>
+  typeof ligne === "object" && ligne !== null ? ligne.avance_par ?? null : null;
+
+/** Poids de répartition d'une charge pour une règle donnée, ou `null` pour « perso ». */
+function poidsDeRegle(regle, charge, revenus) {
+  const prenoms = Object.keys(revenus);
+  if (regle === "egales") return Object.fromEntries(prenoms.map((p) => [p, 1]));
+  if (regle === "proport") return revenus;
+  if (regle === "cle") {
+    const pct = charge.cle_pct ?? 50;
+    return prenoms.length > 1 ? { [prenoms[0]]: pct, [prenoms[1]]: 100 - pct } : { [prenoms[0]]: 100 };
+  }
+  return null;
+}
+
+/** Valide une avance (donnée corrompue = lève, comme D-075) et rend la part due par chaque autre membre. */
+function remboursementsDeLigne(charge, ligne, revenus) {
+  const payeur = avanceLigne(ligne);
+  const montant = montantLigne(ligne);
+  if (!(payeur in revenus)) throw new Error(`avance_par inconnu : ${payeur}`);
+  if (montant > 0) throw new Error(`une avance doit être une dépense (montant négatif) : ${charge.id}`);
+  const poids = poidsDeRegle(regleEffective(charge, ligne), charge, revenus);
+  if (!poids) throw new Error(`une avance ne peut pas être de règle perso : ${charge.id}`);
+  const parts = repartir(montant, poids);
+  return Object.keys(parts).filter((p) => p !== payeur).map((doit) => ({
+    charge_id: charge.id, payeur, doit, part_centimes: -parts[doit], rembourse: Boolean(ligne.rembourse_le),
+  }));
+}
+
+/** Solde net des remboursements restants entre les deux premiers membres : un seul virement, les avances
+ *  dans les deux sens se compensent ; `null` si rien n'est dû. */
+function soldeNet(remboursements, prenoms) {
+  const [p1, p2] = prenoms;
+  const net = remboursements.filter((r) => !r.rembourse)
+    .reduce((s, r) => s + (r.payeur === p1 ? r.part_centimes : -r.part_centimes), 0);
+  if (net === 0) return null;
+  return net > 0 ? { de: p2, vers: p1, montant_centimes: net } : { de: p1, vers: p2, montant_centimes: -net };
+}
 
 /**
  * @param charges    [{id, libelle, categorie, regle, cle_pct, payeur, ponctuel}]
@@ -57,7 +99,9 @@ export const compteDansLeCommun = (ligne) => {
  * @param revenus    {prenom: montant_centimes}
  * @param ajustements [{de, vers, montant_centimes}]
  * @returns en plus des totaux : `aFinancer` (somme des extras « a_financer », hors calcul) et
- *   `parJoint` (somme des lignes « joint »), signées comme les lignes (négatives pour une dépense).
+ *   `parJoint` (somme des lignes « joint »), signées comme les lignes (négatives pour une dépense) ;
+ *   `parAvance` (lignes avancées par un membre), `remboursements` [{charge_id, payeur, doit, part_centimes,
+ *   rembourse}] et `soldeRemboursements` {de, vers, montant_centimes} ou null (migration 040).
  */
 export function calculer(charges, lignes, revenus, ajustements = []) {
   const prenoms = Object.keys(revenus);
@@ -67,10 +111,19 @@ export function calculer(charges, lignes, revenus, ajustements = []) {
   const persoParPayeur = Object.fromEntries(prenoms.map((p) => [p, 0]));
   let aFinancer = 0;
   let parJoint = 0;
+  let parAvance = 0;
+  const remboursements = [];
 
   for (const c of charges) {
     const montant = montantLigne(lignes[c.id]);
     if (!montant) continue;
+    if (avanceLigne(lignes[c.id]) !== null) {
+      // Avancée par l'un : hors virements au commun, gardée aux dépenses, remboursement calculé.
+      remboursements.push(...remboursementsDeLigne(c, lignes[c.id], revenus));
+      parAvance += montant;
+      parCategorie[c.categorie] = (parCategorie[c.categorie] ?? 0) + montant;
+      continue;
+    }
     const financement = financementLigne(lignes[c.id]);
     if (financement === "a_financer") { aFinancer += montant; continue; } // en attente : nulle part ailleurs
     if (financement === "joint") {
@@ -134,6 +187,7 @@ export function calculer(charges, lignes, revenus, ajustements = []) {
     totaux, total, totalCommun, totalRevenus, ratio,
     partEgales, partProport, partCle, parts, aVerser, reste,
     parCategorie, persoParPayeur, aFinancer, parJoint,
+    parAvance, remboursements, soldeRemboursements: soldeNet(remboursements, prenoms),
   };
 }
 

@@ -1274,3 +1274,19 @@ service interne est refusé (signature exigée) ; un navigateur sans fenêtre es
 (migration 039). MaxVoyage relève 3 combinaisons par matin, dans `backend/combine.py` (voir son DECISIONS.md :
 le filtre `stops=2` de SerpAPI écartait un billet valable, il n'est pas envoyé). Coût accepté : chaque combinaison
 est revue tous les 3 jours, pas chaque jour, et le vol retour exact n'est pas détaillé.
+
+## D-082 — Un extra avancé par l'un se rembourse par un seul virement net (2026-11-29)
+
+Yann : « souvent c'est l'un ou l'autre qui avance l'argent, donc il faut renvoyer à l'autre la moitié ». Les trois
+financements de D-075 (à financer, joint, chacun) ne disent pas « payé de mon compte perso ». Colonnes `lignes.avance_par`
+(prénom), `rembourse_le`, `rembourse_par` (migration 040). `avance_par` est orthogonale à `financement` (contrainte
+`avance_par is null or financement is null`) : élargir `lignes_financement_valeurs` aurait demandé de supprimer puis
+recréer la contrainte, ce que le garde SQL bloque (L-056). Une avance sort des virements au commun, reste dans les
+dépenses par catégorie ; le moteur rend la part due par l'autre selon la règle de la ligne et un solde net unique
+(avances dans les deux sens compensées) : un seul virement de l'un vers l'autre, pas deux. Écran task-008, bot task-009.
+
+## D-083 — Un extra se partage 50/50 par défaut (2026-11-29)
+
+Yann : « tous les extras sont en 50/50 ». Le formulaire « Ligne de ce mois » pré-coche 50/50 ; le bot crée un extra
+50/50 sans demander, `extra <libellé> <montant> prorata` pour l'autre règle ; une règle dite mais inconnue se redemande.
+La règle reste une donnée par charge (invariant 3), seul le défaut change.
