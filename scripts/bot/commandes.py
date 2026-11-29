@@ -239,15 +239,15 @@ def interpreter(texte_brut, prenoms, charges, annee_courante, mois_courant):
         return {"action": "ajustement", "beneficiaire": beneficiaire, "montant_centimes": centimes,
                 "motif": motif.strip(), "annee": annee, "mois": mois}
 
-    # extra <libelle> <montant> [egales]
+    # extra <libelle> <montant> [prorata] : un extra se partage 50/50 sauf « prorata » (Yann, 2026-11-29)
     m = re.match(r"^extra\s+(.+)$", sans_mois)
     if m:
         reste = m.group(1)
-        regle = "egales" if re.search(r"\begales\b", reste) else "proport"
-        reste = re.sub(r"\begales\b", "", reste).strip()
+        regle = "proport" if re.search(r"\bprorata\b", reste) else "egales"
+        reste = re.sub(r"\b(egales|prorata)\b", "", reste).strip()
         montant, libelle = extraire_montant(reste)
         if montant is None or not libelle:
-            return {"action": "erreur", "message": "Format : extra <libellé> <montant> [egales]."}
+            return {"action": "erreur", "message": "Format : extra <libellé> <montant> [prorata]."}
         centimes = valider_montant_euros(montant)
         if centimes is None:
             return {"action": "erreur", "message": "Montant hors bornes (0 < montant <= 50 000 €)."}

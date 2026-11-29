@@ -241,7 +241,7 @@ export function creerUiMouvements(api, etat, cb) {
         <label class="champ-label"><span class="etiquette">Montant</span>
           <input class="champ champ-montant" name="montant" inputmode="decimal" placeholder="0,00" required></label>
         <div data-regle-ajout><span class="etiquette">Répartition</span>
-          ${choixDetaille(optionsRegle(etat, {}), "proport", { attr: "regle", etiquette: "Répartition" })}</div>
+          ${choixDetaille(optionsRegle(etat, {}), "egales", { attr: "regle", etiquette: "Répartition" })}</div>
       </div>
       <button type="submit" class="btn btn-vert grandir">Ajouter au mois</button>
     </form>`);
@@ -249,7 +249,7 @@ export function creerUiMouvements(api, etat, cb) {
     for (const p of form.querySelectorAll("[data-suggestion]")) {
       p.addEventListener("click", () => { form.titre.value = p.dataset.suggestion; form.titre.focus(); });
     }
-    let regleChoisie = "proport";
+    let regleChoisie = "egales"; // un extra se partage 50/50 par défaut (Yann, 2026-11-29)
     for (const b of form.querySelectorAll("[data-regle-ajout] [data-regle]")) {
       b.addEventListener("click", () => { regleChoisie = b.dataset.regle; marquerChoix(b); });
     }

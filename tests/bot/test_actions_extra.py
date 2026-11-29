@@ -43,7 +43,7 @@ def test_extra_cree_une_charge_active(bot):
 def test_extra_pose_type_coherent_avec_regle(bot):
     bot.traiter_message(YANN, "extra resto 25")
     c = bot.donnees._charges[0]
-    assert c["regle"] == "proport"
+    assert c["regle"] == "egales"
     assert c["type"] == c["regle"], "type doit rester cohérent avec regle (colonne héritée, encore NOT NULL en base)"
 
 

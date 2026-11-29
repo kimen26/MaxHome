@@ -60,10 +60,15 @@ def test_charge_remboursement_positif():
     assert a["montant_centimes"] == 10000
 
 
-def test_extra_proport_par_defaut():
+def test_extra_egales_par_defaut():
     a = interp("extra plaque de cuisson 150")
     assert a == {"action": "extra", "libelle": "plaque de cuisson", "montant_centimes": -15000,
-                 "regle": "proport", "annee": ANNEE, "mois": MOIS}
+                 "regle": "egales", "annee": ANNEE, "mois": MOIS}
+
+
+def test_extra_prorata_sur_demande():
+    a = interp("extra volet 600 prorata")
+    assert (a["regle"], a["libelle"]) == ("proport", "volet")
 
 
 def test_extra_egales():

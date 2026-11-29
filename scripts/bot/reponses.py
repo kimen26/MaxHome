@@ -202,7 +202,7 @@ AIDE = """Commandes :
   salaire <montant> [en <mois>]
   salaire <prenom> <montant>
   <libelle charge> <montant> [en <mois>]
-  extra <libelle> <montant> [egales]
+  extra <libelle> <montant> [prorata]
   <prenom> prend <montant> <motif>
   fait / pas fait [<titre>]   (virement ou tâche)
   à virer · valider <charge> [pour <prenom>] · dévalider <charge>

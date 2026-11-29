@@ -50,7 +50,7 @@ Actions possibles :
       la personne dit avoir payé ou viré une charge de la liste (« j'ai payé la crèche »). "pour" = prénom de celui qui l'a fait ; null si c'est l'expéditeur lui-même.
   {"action":"devalider","charge":"<libellé EXACT de la liste>","mois":null}   retirer cette validation
   {"action":"extra","libelle":"Paiement vacances Floride","montant":500,"regle":"egales ou proport ou null","remboursement":false,"mois":null}
-      NOUVELLE ligne « ce mois seulement » absente de la liste. "regle" : "egales" = 50/50, "proport" = au prorata des salaires, null si la personne ne l'a pas dit.
+      NOUVELLE ligne « ce mois seulement » absente de la liste. "regle" : "egales" = 50/50, "proport" = au prorata des salaires, null si la personne ne l'a pas dit (50/50 par défaut).
   {"action":"charge","libelle":"<libellé EXACT de la liste>","montant":12.3,"remboursement":false,"mois":null}   saisir le montant du mois d'une charge de la liste
   {"action":"a_virer","mois":null}   qui doit virer quoi, à qui
   {"action":"bilan","mois":null}

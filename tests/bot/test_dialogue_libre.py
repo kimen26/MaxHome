@@ -162,19 +162,12 @@ def test_une_autre_phrase_remplace_la_proposition(bot, modele):
 
 
 # ---------- scénario 2 : « ajoute une ligne paiement vacances Floride 500 € » ----------
-def test_floride_le_bot_demande_la_regle_puis_cree_la_ligne(bot, modele):
-    faux = modele(
-        {"action": "extra", "libelle": "Paiement vacances Floride", "montant": 500, "regle": None, "mois": None},
-        {"action": "extra", "libelle": "Paiement vacances Floride", "montant": 500, "regle": "egales", "mois": None})
-    question = bot.traiter_message(YANN, "ajoute une ligne paiement vacances Floride 500 €")
-    assert "50/50" in question and "prorata" in question
+def test_floride_sans_regle_dite_le_bot_propose_50_50_puis_cree_la_ligne(bot, modele):
+    # Un extra sans règle dite se partage 50/50 (Yann, 2026-11-29) : plus de question, le récap le dit.
+    modele({"action": "extra", "libelle": "Paiement vacances Floride", "montant": 500, "regle": None, "mois": None})
+    recap = bot.traiter_message(YANN, "ajoute une ligne paiement vacances Floride 500 €")
     assert bot.donnees.courses() == [], "la grammaire des courses ne doit pas avaler cette phrase"
-    assert bot.donnees._lignes[(ANNEE, MOIS)].keys() == {3}, "rien n'est créé avant la réponse"
-
-    recap = bot.traiter_message(YANN, "50/50")
-    echange = faux.appels[1]["echanges"]
-    assert [(e["message"], e["reponse"]) for e in echange] == [
-        ("ajoute une ligne paiement vacances Floride 500 €", question)], "la réponse est lue avec l'historique"
+    assert bot.donnees._lignes[(ANNEE, MOIS)].keys() == {3}, "rien n'est créé avant le oui"
     assert "Paiement vacances Floride" in recap and "500,00 € de dépense" in recap
     assert "répartie 50/50" in recap and recap.endswith("OK ?")
 
@@ -236,6 +229,12 @@ def test_montant_hors_bornes_et_action_inventee_donnent_une_erreur():
     assert hors == {"action": "erreur", "message": traduction_libre.MSG_MONTANT_BORNES}
     inconnue = traduction_libre.traduire({"action": ["x"]}, [], ["Yann"], ANNEE, MOIS)
     assert inconnue["action"] == "erreur"
+
+
+def test_un_extra_sans_regle_dite_se_partage_50_50():
+    r = traduction_libre.traduire({"action": "extra", "libelle": "piscine", "montant": 80, "regle": None},
+                                  [], ["Yann"], ANNEE, MOIS)
+    assert r["regle"] == "egales"
 
 
 def test_la_ligne_creee_commence_par_une_majuscule_et_la_regle_se_normalise():

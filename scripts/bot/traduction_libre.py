@@ -136,7 +136,9 @@ def _extra(interp, ctx, periode):
     centimes, refus = _montant(interp)
     if refus:
         return refus
-    regle = REGLES.get(normaliser(_texte(interp.get("regle"))))
+    # Sans règle dite, un extra se partage 50/50 (Yann, 2026-11-29) ; une règle dite mais inconnue se redemande.
+    dite = normaliser(_texte(interp.get("regle")))
+    regle = REGLES.get(dite) if dite else "egales"
     if regle is None:
         return demander("Cette ligne se répartit 50/50 ou au prorata des salaires ?")
     return _avec({"action": "extra", "libelle": libelle[0].upper() + libelle[1:],
