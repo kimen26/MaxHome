@@ -9,10 +9,10 @@
 
 import { euros } from "./calc.js";
 import { txt, toast, confirmer } from "../socle/ui-base.js";
-import { caseCycle, creerFileEcritures } from "../socle/blocs.js";
+import { caseCycle, caseACocher, creerFileEcritures } from "../socle/blocs.js";
 import { brancherCycles } from "../socle/blocs-cycle.js";
 import { libelleRegle } from "./repartition.js";
-import { repereFinancement, doitChoisirAvantValidation, choisirFinancement } from "./financement-extra.js";
+import { repereFinancement, doitChoisirAvantValidation, choisirFinancement, champsDuChoix, choixCourant } from "./financement-extra.js";
 import { preparerBascule, appliquerBascule, annulerBascule, ecrireBascule, valeurCourante, valeurAffichee } from "./coche-ligne.js";
 
 /** jj/mm d'une date ISO — même calcul que jourMois() de ui-mouvements.js. */
@@ -35,7 +35,7 @@ export function creerUiExtras(api, etat, cb) {
     const fait = etat.lignes[c.id]?.fait_le;
     const valeur = valeurCourante(etat.lignes[c.id]);
     const [p1] = etat.membres.map((mb) => mb.prenom);
-    const repere = repereFinancement(etat.lignes[c.id]?.financement);
+    const repere = repereFinancement(etat.lignes[c.id]?.financement, etat.lignes[c.id]?.avance_par);
     return `<div class="ligne extra${fait ? " fait" : ""}" data-charge="${c.id}">
       ${caseCycle({ id: c.id, valeur: valeurAffichee(valeur), p1, titre: c.libelle })}
       <button type="button" class="titre" data-suppr-extra="${c.id}" title="Retirer">${txt(c.libelle)}</button>
@@ -47,23 +47,26 @@ export function creerUiExtras(api, etat, cb) {
     </div>`;
   };
 
-  /** Applique `prep` à l'état, rend, écrit, et restaure tout si l'écriture échoue : LE cycle
-   *  optimiste/rollback de la ligne (D-024), partagé par la validation et le changement de
-   *  financement — pas de second cycle équivalent. */
-  async function appliquerEtEcrire(chargeId, prep, rendre) {
-    const restaure = appliquerBascule(etat, chargeId, prep);
+  /** Applique chaque `prep` du lot [{chargeId, prep}] à l'état, rend, écrit, et restaure tout si
+   *  une écriture échoue : LE cycle optimiste/rollback de la ligne (D-024), partagé par la
+   *  validation, le changement de financement et le remboursement (plusieurs lignes d'un coup) :
+   *  pas de second cycle équivalent. */
+  async function appliquerLot(lot, message, rendre) {
+    const restaures = lot.map(({ chargeId, prep }) => appliquerBascule(etat, chargeId, prep));
     cb.recalculer();
     rendre();
     try {
-      await enFileValidation(chargeId, () => ecrireBascule(api, etat, chargeId, prep));
-      toast(prep.message);
+      await Promise.all(lot.map(({ chargeId, prep }) =>
+        enFileValidation(chargeId, () => ecrireBascule(api, etat, chargeId, prep))));
+      toast(message);
     } catch (e) {
-      annulerBascule(etat, chargeId, restaure, prep.mouvementLie);
+      lot.forEach(({ chargeId, prep }, i) => annulerBascule(etat, chargeId, restaures[i], prep.mouvementLie));
       cb.recalculer();
       rendre();
       cb.echec(e);
     }
   }
+  const appliquerEtEcrire = (chargeId, prep, rendre) => appliquerLot([{ chargeId, prep }], prep.message, rendre);
 
   const chargeDe = (id) => etat.charges.find((c) => c.id === id);
 
@@ -73,11 +76,11 @@ export function creerUiExtras(api, etat, cb) {
     // Un extra « à financer » ne se valide pas avant de dire d'où vient l'argent.
     if (doitChoisirAvantValidation(etat.lignes[chargeId])) {
       const c = chargeDe(chargeId);
-      const financement = await choisirFinancement(etat, { titre: c.libelle, regle: c.regle });
-      if (!financement) return; // feuille fermée : rien ne change
+      const choix = await choisirFinancement(etat, { titre: c.libelle, regle: c.regle, charge: c, ligne: etat.lignes[chargeId] });
+      if (!choix) return; // feuille fermée : rien ne change
       prep = preparerBascule(etat, chargeId); // l'état a pu bouger pendant le choix
       if (!prep.ok) { toast(prep.message, true); return; }
-      prep = { ...prep, champsLigne: { ...prep.champsLigne, financement } };
+      prep = { ...prep, champsLigne: { ...prep.champsLigne, ...champsFinancement(choix) } };
     }
     await appliquerEtEcrire(chargeId, prep, rendre);
   }
@@ -85,14 +88,55 @@ export function creerUiExtras(api, etat, cb) {
   const MESSAGES_FINANCEMENT = {
     a_financer: "Remis à financer.", joint: "Le compte joint l'absorbe.", chacun: "Chacun ajoute ce mois-ci.",
   };
+  const messageDuChoix = (choix) => MESSAGES_FINANCEMENT[choix] ?? `Payé par ${champsDuChoix(choix).avance_par}.`;
+
+  /** Champs d'un choix de la feuille ; un nouveau choix repart d'un remboursement non fait. */
+  const champsFinancement = (choix) => ({ ...champsDuChoix(choix), rembourse_le: null, rembourse_par: null });
 
   async function changerFinancement(chargeId, rendre) {
     const c = chargeDe(chargeId);
-    const courant = etat.lignes[chargeId]?.financement ?? null;
-    const financement = await choisirFinancement(etat, { titre: c.libelle, regle: c.regle, courant, changement: true });
-    if (!financement || financement === courant) return;
+    const courant = choixCourant(etat.lignes[chargeId]);
+    const choix = await choisirFinancement(etat,
+      { titre: c.libelle, regle: c.regle, courant, changement: true, charge: c, ligne: etat.lignes[chargeId] });
+    if (!choix || choix === courant) return;
     await appliquerEtEcrire(chargeId,
-      { ok: true, message: MESSAGES_FINANCEMENT[financement], champsLigne: { financement }, mouvementLie: null }, rendre);
+      { ok: true, message: messageDuChoix(choix), champsLigne: champsFinancement(choix), mouvementLie: null }, rendre);
+  }
+
+  /** Case « Remboursement fait » : pose (ou retire) `rembourse_le`/`rembourse_par` sur toutes les
+   *  lignes du solde. Le solde et les parts viennent du moteur (etat.resultat), pas d'ici. */
+  async function basculerRemboursement(rendre) {
+    const toutes = etat.resultat?.remboursements ?? [];
+    const restantes = toutes.filter((r) => !r.rembourse);
+    const cibles = [...new Set((restantes.length ? restantes : toutes).map((r) => r.charge_id))];
+    const champsLigne = restantes.length
+      ? { rembourse_le: new Date().toISOString(), rembourse_par: etat.prenom ?? null }
+      : { rembourse_le: null, rembourse_par: null };
+    await appliquerLot(cibles.map((chargeId) => ({ chargeId, prep: { ok: true, champsLigne, mouvementLie: null } })),
+      restantes.length ? "Remboursement noté." : "Remboursement annulé.", rendre);
+  }
+
+  /** Encadré « Remboursements entre vous » : une ligne par avance non remboursée, le solde net en
+   *  une phrase, la case qui le marque fait. Rien s'il n'y a aucune avance ce mois. */
+  function htmlRemboursements() {
+    const toutes = etat.resultat?.remboursements ?? [];
+    if (!toutes.length) return "";
+    const restantes = toutes.filter((r) => !r.rembourse);
+    const solde = etat.resultat.soldeRemboursements;
+    const lignes = restantes.map((r) => `<li>${txt(chargeDe(r.charge_id)?.libelle ?? "")} · payé par ${txt(r.payeur)} ·
+      ${txt(r.doit)} lui doit <span class="mono">${euros(r.part_centimes)}</span></li>`).join("");
+    const phrase = restantes.length === 0 ? "Remboursements faits ✓"
+      : solde ? `${txt(solde.de)} vire <span class="mono">${euros(solde.montant_centimes)}</span> à ${txt(solde.vers)}`
+        : "Rien à virer : vos avances se compensent";
+    return `<section class="remboursements${restantes.length ? "" : " fait"}" aria-label="Remboursements entre vous">
+      <h3>Remboursements entre vous</h3>
+      ${lignes ? `<ul>${lignes}</ul>` : ""}
+      <div class="remboursement-solde" data-remboursement>
+        ${caseACocher({ id: "solde", cochee: restantes.length === 0, titre: "Remboursement fait", attr: "rembourser" })}
+        <div class="remboursement-texte"><strong class="remboursement-phrase">${phrase}</strong>
+          <span class="remboursement-case">Remboursement fait</span></div>
+      </div>
+    </section>`;
   }
 
   /** HTML des lignes de ce mois, puis le sous-total « À financer » s'il y en a — sans les
@@ -101,7 +145,7 @@ export function creerUiExtras(api, etat, cb) {
     const enAttente = Math.abs(etat.resultat?.aFinancer ?? 0);
     const sousTotal = enAttente
       ? `<div class="extras-a-financer" role="status">À financer : <span class="mono">${euros(enAttente)}</span></div>` : "";
-    return ponctuelles().map(ligne).join("") + sousTotal;
+    return ponctuelles().map(ligne).join("") + sousTotal + htmlRemboursements();
   }
 
   /** Total de la carte : ce qui est compté ce mois, sans les extras encore « à financer »
@@ -131,6 +175,11 @@ export function creerUiExtras(api, etat, cb) {
     for (const b of racine.querySelectorAll("[data-changer-financement]")) {
       b.addEventListener("click", () => changerFinancement(Number(b.dataset.changerFinancement), rendre));
     }
+    const rembourser = racine.querySelector("[data-remboursement]");
+    rembourser?.addEventListener("click", () => basculerRemboursement(rendre));
+    rembourser?.querySelector("[data-rembourser]")?.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); basculerRemboursement(rendre); }
+    });
     brancherCycles(racine, (id) => basculerValidation(Number(id), rendre));
   }
 

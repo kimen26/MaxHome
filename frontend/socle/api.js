@@ -51,7 +51,7 @@ export function creerApi(sb) {
       const cle = (a, m) => a * 12 + (m - 1);
       const dans = (q) => q.gte("annee", debut[0]).lte("annee", fin[0]);
       const [lignes, revenus] = await Promise.all([
-        dans(sb.from("lignes").select("annee,mois,charge_id,montant_centimes,regle,financement")).then(rendre),
+        dans(sb.from("lignes").select("annee,mois,charge_id,montant_centimes,regle,financement,avance_par,rembourse_le")).then(rendre),
         dans(sb.from("revenus").select("annee,mois,prenom,montant_centimes")).then(rendre),
       ]);
       const garde = (r) => cle(r.annee, r.mois) >= cle(...debut) && cle(r.annee, r.mois) <= cle(...fin);

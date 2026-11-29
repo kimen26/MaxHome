@@ -9,5 +9,5 @@
 | task-005 | Tableaux de l'ecole dans l'agenda | Livre |
 | task-006 | Alerte retour depuis une autre ville | Livre |
 | task-007 | Extra avancé par l'un : moteur et base | Valide |
-| task-008 | Extra avancé par l'un : écran | Todo |
-| task-009 | Extra avancé par l'un : bot | Todo |
+| task-008 | Extra avancé par l'un : écran | Valide |
+| task-009 | Extra avancé par l'un : bot | Valide |

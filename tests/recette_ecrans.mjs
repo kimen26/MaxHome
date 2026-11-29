@@ -515,6 +515,66 @@ const GESTES = [
       if (cases) throw new Error(`mois-virement-automatique : ${cases} case(s) cochable(s) sur un virement automatique.`);
       await page.waitForTimeout(150);
     } },
+  // Extra avancé par l'un (task-008) : feuille « Payé par <prénom> », encadré « Remboursements entre
+  // vous » (deux avances croisées, un seul virement), case 48 px, contraste, coche, rollback sur échec.
+  { ecran: "mois", moduleDefaut: "mois", nom: "mois-remboursements",
+    geste: async (page) => {
+      const largeur = page.viewportSize().width;
+      const encadre = page.locator("#ajustements .remboursements");
+      await encadre.waitFor({ timeout: 3000 });
+      await encadre.scrollIntoViewIfNeeded();
+      const lu = async () => (await encadre.innerText()).replace(/\s+/g, " ");
+      const avant = await lu();
+      for (const mot of ["Remboursements entre vous", "Voyage en Italie · payé par Claudia · Yann lui doit 1 435,00 €",
+        "Cadeaux de Noël · payé par Yann · Claudia lui doit 250,00 €", "Yann vire 1 185,00 € à Claudia"]) {
+        if (!avant.replace(/ | /g, " ").includes(mot.replace(/ | /g, " "))) throw new Error(`mois-remboursements : « ${mot} » absent de : ${avant}`);
+      }
+      // Cibles >= 48 px (case et ligne cliquable) et contraste du repère « Payé par » >= 4.5:1 (mesures, L-016).
+      const mesures = await page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const lum = (c) => { const [a, b, d] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a + 0.7152 * b + 0.0722 * d; };
+        const rep = document.querySelector("#ajustements .repere.financement-avance");
+        const st = getComputedStyle(rep);
+        const [h, b] = [lum(st.color), lum(st.backgroundColor)].sort((x, y) => y - x);
+        return { case: r("#ajustements .remboursements .case"), ligne: r("#ajustements [data-remboursement]"),
+          contraste: (h + 0.05) / (b + 0.05), repere: rep.textContent.trim(), debord: document.documentElement.scrollWidth - innerWidth };
+      });
+      if (mesures.case.width < 47.5 || mesures.case.height < 47.5) throw new Error(`mois-remboursements : case ${mesures.case.width}x${mesures.case.height} < 48`);
+      if (mesures.ligne.height < 47.5) throw new Error(`mois-remboursements : ligne ${mesures.ligne.height} < 48`);
+      if (mesures.contraste < 4.5) throw new Error(`mois-remboursements : contraste du repère ${mesures.contraste.toFixed(2)} < 4.5`);
+      if (!/^Payé par (Claudia|Yann)$/.test(mesures.repere)) throw new Error(`mois-remboursements : repère « ${mesures.repere} »`);
+      if (mesures.debord > 0) throw new Error(`mois-remboursements : débordement horizontal de ${mesures.debord}px`);
+      await encadre.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await page.screenshot({ path: path.join(SORTIE, `mois-remboursements-vue-${largeur}.png`) });
+      // Échec d'écriture : l'état d'avant revient (rollback), aucun « faits ».
+      await page.evaluate(() => { window.__bouchonEchecEcriture = true; });
+      await page.click("#ajustements [data-remboursement]");
+      await page.waitForFunction(() => document.querySelector("#toast, .toast")?.textContent?.length > 0, null, { timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      if ((await lu()).includes("Remboursements faits")) throw new Error("mois-remboursements : l'échec n'a pas remis l'état d'avant");
+      await page.evaluate(() => { window.__bouchonEchecEcriture = false; });
+      // Écriture réussie : l'encadré passe à « Remboursements faits ✓ ».
+      await page.click("#ajustements [data-remboursement]");
+      await page.waitForFunction(() => /Remboursements faits ✓/.test(document.querySelector("#ajustements .remboursements")?.textContent ?? ""), null, { timeout: 3000 });
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(SORTIE, `mois-remboursements-faits-${largeur}.png`) });
+      await page.click("#ajustements [data-remboursement]"); // on remet l'état de départ pour les gestes suivants
+      await page.waitForFunction(() => /vire/.test(document.querySelector("#ajustements .remboursements")?.textContent ?? ""), null, { timeout: 3000 });
+      // Feuille « D'où vient l'argent ? » : « Payé par » pour chaque membre, choix >= 48 px.
+      await page.click('#ajustements [data-changer-financement="12"]');
+      await page.waitForSelector("#feuille:not([hidden]) .feuille-financement", { timeout: 3000 });
+      await page.waitForTimeout(250);
+      const feuille = await page.evaluate(() => ({
+        texte: document.querySelector(".feuille-financement").innerText.replace(/\s+/g, " "),
+        hauteurs: [...document.querySelectorAll(".feuille-financement [data-financement]")].map((b) => b.getBoundingClientRect().height),
+      }));
+      for (const mot of ["Payé par Claudia", "Payé par Yann", "Yann lui rend", "Claudia lui rend"]) {
+        if (!feuille.texte.includes(mot)) throw new Error(`feuille financement : « ${mot} » absent : ${feuille.texte}`);
+      }
+      if (feuille.hauteurs.some((h) => h < 47.5)) throw new Error(`feuille financement : choix < 48 px : ${feuille.hauteurs}`);
+      await page.screenshot({ path: path.join(SORTIE, `mois-feuille-paye-par-${largeur}.png`) });
+    } },
   // Groupe informatif « Prélevé sur <commun> · rien à faire » (charges restées sur le commun) :
   // déplié, une ligne lecture seule par charge, sans case. Données factices seulement.
   { ecran: "mois", moduleDefaut: "mois", nom: "mois-sur-commun",
@@ -1100,6 +1160,8 @@ function scriptBouchon(donnees) {
 
       function executer() {
         const base = window.__bouchonTables[nomTable];
+        // Une recette peut faire échouer les écritures (rollback optimiste) : window.__bouchonEchecEcriture = true.
+        if (operation !== "select" && window.__bouchonEchecEcriture) throw new Error("écriture refusée (bouchon)");
         if (operation === "select") {
           const filtrees = lignes;
           return unique ? (filtrees[0] ?? null) : filtrees;
@@ -1122,7 +1184,9 @@ function scriptBouchon(donnees) {
           // (« Remplir avec les montants habituels » écrit tout le mois d'un coup).
           const unePasse = (champs) => {
             const table = window.__bouchonTables[nomTable];
-            const cles = Object.keys(champs).filter((k) => !k.includes("montant") && k !== "fait_le" && k !== "fait_par");
+            // Colonnes d'état de la ligne (pas sa clé annee/mois/charge_id) : montant, validation, financement, avance.
+            const ETAT = ["fait_le", "fait_par", "financement", "avance_par", "rembourse_le", "rembourse_par"];
+            const cles = Object.keys(champs).filter((k) => !k.includes("montant") && !ETAT.includes(k));
             const i = table.findIndex((l) => cles.every((k) => l[k] === champs[k]));
             if (i === -1) { const cree = { id: prochainId(), ...champs }; window.__bouchonTables[nomTable] = [...table, cree]; return cree; }
             window.__bouchonTables[nomTable] = table.map((l, k) => k === i ? { ...l, ...champs } : l);
@@ -1356,9 +1420,10 @@ try {
     // "Failed to load resource: net::ERR_FAILED" est le bruit ATTENDU du blocage volontaire
     // du CDN Supabase et de Google Fonts ci-dessous (route.abort) : ce n'est pas une vraie
     // erreur de page, on ne la compte pas comme un échec de la recette.
-    const attendue = (texte) => texte.includes("net::ERR_FAILED");
+    // « (bouchon) » : l'échec d'écriture que le geste mois-remboursements provoque exprès (rollback).
+    const attendue = (texte) => texte.includes("net::ERR_FAILED") || texte.includes("écriture refusée (bouchon)");
     page.on("console", (m) => { if (m.type() === "error" && !attendue(m.text())) erreursPage.push(m.text()); });
-    page.on("pageerror", (e) => erreursPage.push(e.message));
+    page.on("pageerror", (e) => { if (!attendue(e.message)) erreursPage.push(e.message); });
     // Aucun accès réseau réel : le SDK Supabase (CDN) et toute requête vers *.supabase.co
     // sont coupés — sinon le vrai script chargé après notre bouchon écraserait window.supabase
     // (c'est un script classique, pas un module : il s'exécute dans l'ordre du document,

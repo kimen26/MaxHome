@@ -96,9 +96,17 @@ export const CHARGES = [
   // trajet (Compte commun → Livret réserve).
   { id: 11, libelle: "Entretien chaudière", ordre: 66, categorie: "Logement", type: "egales", regle: "egales",
     cle_pct: null, payeur: null, ponctuel: false, montant_defaut: -2000, defaut_dernier: false },
+  // Deux extras avancés en croix (task-008, D-082) : l'encadré « Remboursements entre vous » les
+  // compense en un seul virement (Voyage : Yann doit 1 435 € ; Cadeaux : Claudia doit 250 €).
+  { id: 12, libelle: "Voyage en Italie", ordre: 71, categorie: "Autre", type: "egales", regle: "egales",
+    cle_pct: null, payeur: null, ponctuel: true, montant_defaut: null, defaut_dernier: false },
+  { id: 13, libelle: "Cadeaux de Noël", ordre: 72, categorie: "Autre", type: "egales", regle: "egales",
+    cle_pct: null, payeur: null, ponctuel: true, montant_defaut: null, defaut_dernier: false },
 ];
 
-const MONTANT_DU_MOIS = { 1: -125000, 7: -8640 }; // Crédit immobilier ≠ référence ; Resto ponctuel
+// Voyage en Italie 2 870 € et Cadeaux de Noël 500 € : avancés l'un par Claudia, l'autre par Yann.
+const MONTANT_DU_MOIS = { 1: -125000, 7: -8640, 12: -287000, 13: -50000 }; // Crédit immobilier ≠ référence ; Resto ponctuel
+const AVANCES = { 12: "Claudia", 13: "Yann" };
 // Impôts : pas encore saisi ce mois. Ancienne box internet : terminée AVANT ce mois, sans ligne
 // (D-043) — c'est la seule façon qu'elle n'apparaisse nulle part sur l'écran Mois.
 const SANS_MONTANT = new Set([4, 8]);
@@ -112,6 +120,7 @@ export const LIGNES = CHARGES.filter((c) => !SANS_MONTANT.has(c.id)).map((c) => 
   return {
     annee: ANNEE, mois: MOIS, charge_id: c.id, montant_centimes: MONTANT_DU_MOIS[c.id] ?? c.montant_defaut,
     regle: null, fait_le: quand ? `${quand}T09:00:00` : null, fait_par: quand ? fait_par : null,
+    avance_par: AVANCES[c.id] ?? null, rembourse_le: null, rembourse_par: null,
   };
 });
 

@@ -198,6 +198,19 @@
 .financement-a-financer { color:#7a4100; background:#fff3df; }
 .financement-joint { color:#1f4e79; background:#e7eff8; }
 .financement-chacun { color:#1d5c2e; background:#e6f3ea; }
+.financement-avance { color:#5b2a86; background:#f1e9f8; }
+/* Encadré « Remboursements entre vous » : lignes, solde en gros, case de 48 px, texte qui passe à la ligne. */
+.remboursements { margin-top:12px; padding:12px; border:1px solid #5b2a86; border-radius:12px; background:#f7f2fb; }
+.remboursements h3 { margin:0 0 8px; font-size:15px; color:#5b2a86; }
+.remboursements ul { margin:0 0 8px; padding:0; list-style:none; font-size:14px; overflow-wrap:anywhere; }
+.remboursements li { padding:4px 0; }
+.remboursement-solde { display:flex; align-items:center; gap:12px; min-height:56px; cursor:pointer; }
+.remboursements .case { width:48px; height:48px; flex:none; border-radius:10px; border-width:2px; font-size:24px; }
+.remboursement-texte { display:flex; flex-direction:column; min-width:0; }
+.remboursement-phrase { font-size:18px; overflow-wrap:anywhere; }
+.remboursement-case { font-size:13px; color:#4a4a4a; }
+.remboursements.fait { border-color:#1d5c2e; background:#e6f3ea; }
+.remboursements.fait h3, .remboursements.fait .remboursement-phrase { color:#1d5c2e; }
 #ajustements .ligne .changer-financement { flex-basis:100%; text-align:left; min-height:48px; padding:0; font-size:13px; }
 /* Sous-total des extras encore à financer : lisible d'un coup d'œil, sans hauteur fixe. */
 .extras-a-financer {
