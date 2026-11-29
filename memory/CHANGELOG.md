@@ -1,6 +1,12 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-29 — Qui rembourse qui se voit d'un coup d'œil
+- Un extra peut être « Payé par Claudia » ou « Payé par Yann » : il ne gonfle plus les virements au commun, et
+  l'encadré « Remboursements entre vous » dit en une phrase qui vire combien à qui, avec une case « Remboursement fait ».
+- Le bot le dit aussi, dans le bilan et dans « à virer ».
+- Un extra se partage 50/50 par défaut ; le prorata se demande.
+
 ## 2026-11-28 — Le billet « arrivée Rio, retour Campinas » est suivi à son vrai prix
 - Une alerte de vols peut revenir d'une autre ville que sa destination ; Pépites l'affiche « retour depuis Campinas »
   et le digest du matin a une ligne « Billets combinés » avec le prix réel du billet (relevé SerpAPI).

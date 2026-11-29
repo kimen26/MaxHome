@@ -466,6 +466,11 @@ ORY→RVN : 12 réponses vides sur 12, ORY→KEF : 9 sur 12 ; vide = échec de l
       proposé avec une date fausse (le modèle calcule les « demain » des mails).
 
 ## Parking
+- Recette : les 4 écrans `proches-creation` sont rouges (« 7 jours, attendu 8 (quatre week-ends) »), liés à la date
+  du jour, vus le 2026-11-29 pendant task-007/008, sans lien avec le budget.
+- Remboursement (task-008) : si l'écriture d'un lot de lignes échoue à moitié, l'écran revient en arrière mais la base
+  peut garder la première ligne ; un rechargement montre le vrai état. La vue par compte (`par-destinataire.js`) n'a pas
+  été vérifiée avec une avance : une ligne « Payé par » pourrait y apparaître sous « reste sur le commun ».
 - MaxVoyage : 3 tests de `tests/test_press.py` rouges, datés sur la Toussaint 2026 passée (vus le 2026-11-28,
   hors périmètre HO-MV1). Billet combiné : une combinaison qui ne rend aucune offre reste « jamais relevée » et
   reprend un des 3 appels SerpAPI chaque matin (`combine.combos_a_relever`).

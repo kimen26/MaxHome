@@ -685,3 +685,12 @@ SerpAPI qui lit ces billets dormait déjà dans MaxVoyage).
 **Règle** : un prix, un montant, une date demandés se livrent exacts. Si l'outil en place ne sait pas, chercher
 d'abord les autres sources déjà disponibles (clés, API, intégrations du projet voisin) ; une estimation ne se livre
 qu'annoncée comme telle et acceptée par Yann.
+
+## L-067 — J'ai lu « depuis nos comptes courants » comme « chacun ajoute au commun » (2026-11-29)
+
+Symptôme : extra du voyage posé « chacun ajoute ce mois-ci » au prorata ; le virement de Claudia au commun gonflait de
+2 043 €. Yann : « en fait nan, Claudia a payé le voyage de son compte, je dois la rembourser… tous les extras sont en
+50/50 ». Cause : j'ai traduit une phrase ambiguë (« depuis nos comptes courants ») vers le financement le plus proche
+qui existait, et pris la règle par défaut de l'app sans la confronter à leur usage. Règle : avant de poser le
+financement d'un extra, savoir QUI a payé et de quel compte ; une phrase qui ne le dit pas se tranche par une question
+simple (« qui a payé ? »), jamais par le choix le plus proche dans la liste.
