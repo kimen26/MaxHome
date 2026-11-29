@@ -95,7 +95,7 @@ class Donnees:
         return r[0]
 
     def lignes_mois(self, annee, mois):
-        return self._appel("GET", f"lignes?annee=eq.{annee}&mois=eq.{mois}&select=charge_id,montant_centimes,regle,financement")
+        return self._appel("GET", f"lignes?annee=eq.{annee}&mois=eq.{mois}&select=charge_id,montant_centimes,regle,financement,avance_par,rembourse_le")
 
     def revenus_mois(self, annee, mois):
         return self._appel("GET", f"revenus?annee=eq.{annee}&mois=eq.{mois}&select=prenom,montant_centimes")

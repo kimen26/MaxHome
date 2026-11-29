@@ -102,7 +102,9 @@ class Bot:
         # appelants, reste {charge_id: montant} : ils ne lisent que le montant.
         lignes = {l["charge_id"]: l["montant_centimes"] for l in lignes_l}
         lignes_moteur = {l["charge_id"]: {"montant_centimes": l["montant_centimes"], "regle": l.get("regle"),
-                                          "financement": l.get("financement")} for l in lignes_l}
+                                          "financement": l.get("financement"),
+                                          "avance_par": l.get("avance_par"),
+                                          "rembourse_le": l.get("rembourse_le")} for l in lignes_l}
         revenus = {r["prenom"]: r["montant_centimes"] for r in revenus_l}
         for p in self.membres:
             revenus.setdefault(p, 0)

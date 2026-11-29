@@ -133,10 +133,28 @@ def _date_plus_recente(lignes):
         return None
 
 
+def phrase_remboursement(r, libelles):
+    """« Remboursement : X vire M à Y (lignes dues) », ou None s'il ne reste rien à rembourser.
+
+    Le solde vient du moteur (calc.js, soldeRemboursements) ; `libelles` {charge_id: libellé} nomme."""
+    solde = r.get("soldeRemboursements")
+    if not solde:
+        return None
+    dues = []
+    for d in r.get("remboursements", []):
+        nom = libelles.get(d["charge_id"], "?")
+        if not d["rembourse"] and nom not in dues:
+            dues.append(nom)
+    return (f"Remboursement : {solde['de']} vire {reponses.euros(solde['montant_centimes'])} à {solde['vers']}"
+            f" ({', '.join(dues)})")
+
+
 def a_virer(bot, annee, mois):
     groupes, comptes = _construire_groupes(bot, annee, mois)
+    resultat, _, _ = bot.charger_r(annee, mois)
+    remboursement = phrase_remboursement(resultat, {c["id"]: c["libelle"] for c in bot.charges})
     if not groupes:
-        return "Aucun virement à faire ce mois."
+        return remboursement or "Aucun virement à faire ce mois."
     a_faire = [g for g in groupes if not g["fait"]]
     faits = [g for g in groupes if g["fait"]]
     lignes = ["Virements à faire :"] if a_faire else []
@@ -146,4 +164,6 @@ def a_virer(bot, annee, mois):
         lignes.append("Déjà faits :")
         for g in faits:
             lignes.append(_ligne_groupe(g, comptes))
+    if remboursement:
+        lignes.append(remboursement)
     return "\n".join(lignes)

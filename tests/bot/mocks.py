@@ -11,6 +11,7 @@ class DonneesFausse:
         self._telegram_membres = telegram_membres or {6433455282: "Yann"}
         self._lignes = {}       # (annee, mois) -> {charge_id: montant}
         self._financements = {}  # (annee, mois, charge_id) -> financement (migration 038)
+        self._avances = {}      # (annee, mois, charge_id) -> (avance_par, rembourse_le) (migration 040)
         self._revenus = {}      # (annee, mois) -> {prenom: montant}
         self._ajustements = {}  # (annee, mois) -> [dict]
         self._recurrents = recurrents if recurrents is not None else recurrents_part(self._membres)
@@ -48,7 +49,9 @@ class DonneesFausse:
     def _lignes_dict(self, annee, mois):
         """Comme la table : `financement` (migration 038) n'est présent que s'il a été écrit."""
         return [{"charge_id": cid, "montant_centimes": m, "regle": None,
-                 "financement": self._financements.get((annee, mois, cid))}
+                 "financement": self._financements.get((annee, mois, cid)),
+                 "avance_par": self._avances.get((annee, mois, cid), (None, None))[0],
+                 "rembourse_le": self._avances.get((annee, mois, cid), (None, None))[1]}
                 for cid, m in self._lignes.get((annee, mois), {}).items()]
 
     def mois(self, annee, mois):
@@ -75,8 +78,11 @@ class DonneesFausse:
     def maj_revenu(self, annee, mois, prenom, montant_centimes):
         self._revenus.setdefault((annee, mois), {})[prenom] = montant_centimes
 
-    def maj_ligne(self, annee, mois, charge_id, montant_centimes, financement=None):
+    def maj_ligne(self, annee, mois, charge_id, montant_centimes, financement=None,
+                  avance_par=None, rembourse_le=None):
         self._lignes.setdefault((annee, mois), {})[charge_id] = montant_centimes
+        if avance_par is not None:
+            self._avances[(annee, mois, charge_id)] = (avance_par, rembourse_le)
         if financement is not None:
             self._financements[(annee, mois, charge_id)] = financement
 

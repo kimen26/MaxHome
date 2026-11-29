@@ -6,6 +6,7 @@ gestion de conversation ici : bot.py aiguille, ces fonctions agissent.
 """
 from datetime import date, timedelta
 
+import budget_virements
 import courses as courses_mod
 import mouvements
 import proches_bot
@@ -29,7 +30,9 @@ def budget(bot, telegram_id, prenom, action, annee, mois):
         libelles = {c["id"]: c["libelle"] for c in bot.charges}
         a_financer = [(libelles.get(l["charge_id"], "?"), l["montant_centimes"])
                       for l in bot.donnees.lignes_mois(annee, mois) if l.get("financement") == "a_financer"]
-        return reponses.bilan(r, bot.membres, annee, mois, bool(prec - actuelles), restants, a_financer)
+        texte = reponses.bilan(r, bot.membres, annee, mois, bool(prec - actuelles), restants, a_financer)
+        remboursement = budget_virements.phrase_remboursement(r, libelles)
+        return f"{texte}\n{remboursement}" if remboursement else texte
 
     if a == "charges":
         _, lignes, _ = bot.charger_r(annee, mois)
