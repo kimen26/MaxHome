@@ -1,7 +1,7 @@
 ---
 id: task-009
 title: Faire dire au bot qui rembourse qui quand un extra a été avancé
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [budget, bot]
 priority: medium
@@ -77,6 +77,7 @@ phrase, partagée par bilan et à virer (2 usages, extraite d'emblée).
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-29 · Valide · diff bot relu par l'orchestrateur (champs ajoutés à l'objet moteur, aucun retiré, L-063), pytest tests/bot 898 verts rejoué ; phrase placée dans budget_virements.py car reponses.py est à 399 lignes
+2026-11-30 · Livre · poussé sur master f07209b, Pages vert, bot redémarré, voyage et Roborock posés en avance
 
 ## Implementation Notes
 Fichiers : `scripts/bot/donnees.py` +1 -1 (select), `bot.py` +3 -1, `actions.py` +4 -1, `budget_virements.py` +21 -1

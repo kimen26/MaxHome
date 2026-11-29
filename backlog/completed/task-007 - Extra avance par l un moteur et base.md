@@ -1,7 +1,7 @@
 ---
 id: task-007
 title: Compter un extra avancé par l'un et calculer ce que l'autre lui rembourse
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [budget, calcul]
 priority: high
@@ -93,6 +93,7 @@ Réutilisation : réutilisé : `repartir`, `regleEffective`, `montantLigne`, pat
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-29 · Valide · moteur et base relus par l'orchestrateur, diff calc.js 55 lignes, migration 040 idempotente ; test_calc OK rejoue ; recette rouge seulement sur proches-creation, sans lien et liee a la date
+2026-11-30 · Livre · poussé sur master f07209b, Pages vert, bot redémarré, voyage et Roborock posés en avance
 
 ## Implementation Notes
 Fichiers : `supabase/migrations/040_lignes_avance.sql` (neuf, +28), `frontend/budget/calc.js` +55 -1, `frontend/socle/api.js` +1 -1, `frontend/budget/mod-budget.js` +1 -1, `docs/regles-repartition.md` +10, `tests/test_calc.mjs` +59.

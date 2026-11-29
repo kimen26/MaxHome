@@ -1,7 +1,7 @@
 ---
 id: task-008
 title: Dire à l'écran qui a avancé un extra et qui rembourse qui
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [budget, ecran]
 priority: high
@@ -99,6 +99,7 @@ Preuves : AC1/2 tests node ; AC3/4/5 recette_ecrans (geste) + captures ouvertes 
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-29 · Valide · captures 360 et 320 ouvertes par l'orchestrateur (encadré, solde net, feuille Payé par, état fait), diff ui-extras relu (un seul cycle appliquerLot), test_calc et test_financement_extra rejoués OK ; proches-creation rouge sans lien
+2026-11-30 · Livre · poussé sur master f07209b, Pages vert, bot redémarré, voyage et Roborock posés en avance
 
 ## Implementation Notes
 Fichiers (approx. +/-) : financement-extra.js +38 -3 ; ui-extras.js +58 -17 ; budget.css +13 -0 ; api.js +1 -1 ; ui-stats.js +1 -1 ;
