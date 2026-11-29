@@ -694,3 +694,10 @@ Symptôme : extra du voyage posé « chacun ajoute ce mois-ci » au prorata ; le
 qui existait, et pris la règle par défaut de l'app sans la confronter à leur usage. Règle : avant de poser le
 financement d'un extra, savoir QUI a payé et de quel compte ; une phrase qui ne le dit pas se tranche par une question
 simple (« qui a payé ? »), jamais par le choix le plus proche dans la liste.
+
+## L-068 — Un chiffre annoncé se lit dans le moteur, jamais recalculé de tête (2026-11-30)
+Symptôme : j'ai « corrigé » auprès de Yann la part d'un extra impair et le solde des remboursements d'un centime, en
+raisonnant sur l'ordre des membres ; le moteur, rejoué sur les vraies lignes, donnait les chiffres d'origine. Cause :
+arrondi de `repartir` supposé au lieu d'être lu. Règle : tout montant dit à Yann vient d'une exécution de `calculer`
+(ou du bot) sur les données, cité tel quel ; sans exécution possible, le dire « non vérifié » (même famille que L-066).
+Aucun montant réel dans cette archive (invariant 1).
