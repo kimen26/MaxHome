@@ -1303,3 +1303,13 @@ création seule, validation, dédoublonnage), rendu paramétrable par un profil 
 (règle des deux usages). Les heures sont ramenées à l'heure de Paris ; l'heure locale reste dans le titre. Chaque
 ajout est annoncé dans le groupe Telegram ; rien n'est posté si rien n'est ajouté. Seuls les mails qui arrivent
 dans la boîte du foyer sont lus : la boîte personnelle de chacun doit y transférer ses réservations.
+
+## D-085 — Un remboursement par extra, sous sa ligne, avec sa propre case (2026-11-30)
+
+Yann, après avoir vu l'écran : « je ne vois pas qui a payé le Brésil et combien je dois rembourser ; pour le robot, il
+faut les cases séparées : moi déjà payé, et Claudia doit envoyer vers moi ». L'encadré de D-082 compensait les avances
+en un seul virement net, avec une seule case, loin des lignes : juste au centime, mais illisible pour qui cherche
+« et ce voyage-là, j'en suis où ? ». Chaque extra avancé porte désormais sous sa ligne « X a déjà payé … », « Y envoie
+… à X » et sa propre case « Remboursement fait » (elle ne marque que cette ligne). Le net reste affiché en une phrase,
+sans case, quand au moins deux remboursements sont ouverts : il dit combien virer si on veut solder d'un coup. Le bot
+garde le solde net. Moteur inchangé : la case par ligne existait déjà en base (`rembourse_le` par ligne).

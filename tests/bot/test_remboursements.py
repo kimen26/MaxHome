@@ -94,3 +94,14 @@ def test_ligne_remboursee_hors_de_la_phrase():
     phrase = next(l for l in rep.splitlines() if l.startswith("Remboursement"))
     assert "Robot" in phrase and "Voyage" not in phrase
     assert "255,00 €" in phrase
+
+
+def test_le_centime_d_arrondi_suit_l_ordre_des_membres_comme_l_app():
+    """Revenus saisis Claudia d'abord : le bot les passe au moteur dans l'ordre des membres (Yann, Claudia),
+    comme l'app ; le centime impair d'une avance tombe donc du même côté que sur l'écran."""
+    b = nouveau_bot(avances=[(2, -9999, "Yann", None)])
+    b.donnees._revenus[(ANNEE, MOIS)] = {"Claudia": 454611, "Yann": 612000}
+    r, _, revenus = b.charger_r(ANNEE, MOIS)
+    assert list(revenus) == ["Yann", "Claudia"]
+    assert r["remboursements"] == [{"charge_id": 2, "payeur": "Yann", "doit": "Claudia", "part_centimes": 4999,
+                                    "rembourse": False}]

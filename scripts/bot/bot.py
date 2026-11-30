@@ -105,9 +105,11 @@ class Bot:
                                           "financement": l.get("financement"),
                                           "avance_par": l.get("avance_par"),
                                           "rembourse_le": l.get("rembourse_le")} for l in lignes_l}
-        revenus = {r["prenom"]: r["montant_centimes"] for r in revenus_l}
-        for p in self.membres:
-            revenus.setdefault(p, 0)
+        # Ordre des membres (membres.ordre), comme l'app : le moteur donne le centime d'arrondi au premier
+        # prénom, un autre ordre que l'écran donnerait un autre montant au centime près.
+        lus = {r["prenom"]: r["montant_centimes"] for r in revenus_l}
+        revenus = {p: lus.get(p, 0) for p in self.membres}
+        revenus.update({p: m for p, m in lus.items() if p not in revenus})
         ajustements_b = self.donnees.ajustements(annee, mois)
         ajustements = [{"de": a["de"], "vers": a["vers"], "montant_centimes": a["montant_centimes"]} for a in ajustements_b]
         r = calculer(self.charges, lignes_moteur, revenus, ajustements)

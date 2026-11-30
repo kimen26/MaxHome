@@ -6,7 +6,7 @@
 // vraies charges ponctuelles, que la maquette ne reproduit pas forcément.
 // AUCUNE écriture : pas de clic sur une case, un bouton ou un lien qui modifierait une donnée —
 // seulement navigation par le hash d'URL (#AAAA-M) et capture.
-// Usage : node tests/recette_mois_reel.mjs
+// Usage : node tests/recette_mois_reel.mjs [AAAA-M ...]  (défaut : 2026-9 2026-10)
 import { chromium } from "playwright";
 import http from "node:http";
 import fs from "node:fs";
@@ -19,7 +19,7 @@ const PORT = 8768;
 const SORTIE = path.resolve("data/captures/reel");
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 const LARGEUR = 360;
-const MOIS = ["2026-9", "2026-10"];
+const MOIS = process.argv.length > 2 ? process.argv.slice(2) : ["2026-9", "2026-10"];
 
 const serveur = http.createServer((req, res) => {
   const p = path.join(RACINE, req.url === "/" ? "index.html" : req.url.split("?")[0]);

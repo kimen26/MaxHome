@@ -701,3 +701,12 @@ raisonnant sur l'ordre des membres ; le moteur, rejoué sur les vraies lignes, d
 arrondi de `repartir` supposé au lieu d'être lu. Règle : tout montant dit à Yann vient d'une exécution de `calculer`
 (ou du bot) sur les données, cité tel quel ; sans exécution possible, le dire « non vérifié » (même famille que L-066).
 Aucun montant réel dans cette archive (invariant 1).
+
+## L-069 — Le bot et l'écran passaient les membres au moteur dans deux ordres différents (2026-11-30)
+Symptôme : pour la même avance impaire, l'écran disait qu'un membre devait un centime de moins que ce que disait le bot,
+et le solde net différait d'un centime. Ma « correction » de L-068 citait le bot comme vérité. Cause : `repartir` donne
+le centime d'arrondi au premier prénom ; l'app ordonne les revenus par `membres.ordre`, le bot par l'ordre des lignes
+de `revenus` rendu par la base (non trié). Règle : un moteur partagé reçoit ses entrées dans le même ordre partout ; un
+test de confrontation qui fabrique lui-même les entrées du moteur ne voit pas cet écart, il faut aussi un test qui
+part des données dans un ordre « hostile ». L-068 reste juste sur le geste (lire le moteur), mais l'exécution lue doit
+être celle de l'écran que regarde Yann.
