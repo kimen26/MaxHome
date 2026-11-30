@@ -12,4 +12,4 @@
 | task-008 | Extra avancé par l'un : écran | Livre |
 | task-009 | Extra avancé par l'un : bot | Livre |
 | task-010 | Profil mails pour l'agenda | Valide |
-| task-011 | Veille des mails vers l'agenda | Todo |
+| task-011 | Veille des mails vers l'agenda | Valide |

@@ -31,7 +31,9 @@ CHEMINS_AUTORISES = (
 DELAI_S = 30
 JOURS_DEFAUT = 30
 MAILS_MAX = 5
-TEXTE_MAX = 1500
+TEXTE_MAX = 4000
+# Liens de suivi retirés AVANT de couper : dans un billet, ils occupent les premiers milliers de caractères.
+_RE_LIENS = re.compile(r"<https?://[^>]*>|https?://\S+|[\u200b\u200c\u200d\u034f]")
 _RE_BALISES = re.compile(r"<(script|style)\b.*?</\1>|<[^>]+>", re.IGNORECASE | re.DOTALL)
 
 
@@ -122,7 +124,7 @@ def _texte_brut(message):
     parties = list(_parties(message.get("payload", {})))
     for type_mime, nettoyer in (("text/plain", str), ("text/html", lambda h: unescape(_RE_BALISES.sub(" ", h)))):
         corps = " ".join(nettoyer(_decoder_corps(p)) for p in parties if p.get("mimeType") == type_mime)
-        corps = " ".join(corps.split())
+        corps = " ".join(_RE_LIENS.sub(" ", corps).split())
         if corps:
             return corps[:TEXTE_MAX]
     return " ".join(unescape(message.get("snippet", "")).split())[:TEXTE_MAX]

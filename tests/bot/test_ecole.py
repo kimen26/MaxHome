@@ -246,3 +246,14 @@ def test_dans_le_groupe_la_reponse_hors_portee_part_meme_non_adressee(ecole_bot,
     modele({"action": "hors_portee", "texte": "montrer les photos de l'école"})
     rep = ecole_bot.traiter_message(YANN, "montre moi les photos de l'école", adresse=False)
     assert rep is not None and rep.startswith("Je ne sais pas encore faire ça")
+
+
+def test_les_liens_de_suivi_sont_retires_avant_de_couper_le_texte():
+    import base64
+    from outils import gmail as g
+    liens = " ".join(f"<https://suivi.example.org/{n}/{'x' * 80}>" for n in range(80))
+    corps = f"{liens} Itinéraire : vendredi 29 janvier, départ 16:12"
+    donnee = base64.urlsafe_b64encode(corps.encode("utf-8")).decode()
+    message = {"payload": {"mimeType": "text/plain", "body": {"data": donnee}}}
+    texte = g._texte_brut(message)
+    assert "départ 16:12" in texte and "suivi.example.org" not in texte

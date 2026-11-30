@@ -167,3 +167,9 @@ def test_profil_mails_le_prompt_demande_l_heure_de_paris_et_les_deux_trajets():
     ajouter_mails("[]", prompts)
     assert "heure de Paris" in prompts[0] and "DEUX événements" in prompts[0] and "2026-11-28" in prompts[0]
     assert "école de Max" not in prompts[0]
+
+
+def test_un_titre_de_trajet_long_tient_dans_le_profil_mails_pas_dans_celui_de_l_ecole():
+    titre = "Vol Lisbonne → Orly · 09:35 heure de Lisbonne, arrivée 13:05 · TO0000 · résa FICTIF · bagage cabine"
+    assert ea._saisie(ev(titre=titre), AUJ, ea.PROFIL_MAILS)["titre"] == titre
+    assert len(ea._saisie(ev(titre=titre), AUJ)["titre"]) <= len(ea.PREFIXE) + ea.TITRE_MAX
