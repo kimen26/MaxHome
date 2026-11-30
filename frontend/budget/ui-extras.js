@@ -27,6 +27,25 @@ export function creerUiExtras(api, etat, cb) {
   // Une charge à la fois, file indépendante de celle des catégories (creerFileEcritures, blocs.js).
   const enFileValidation = creerFileEcritures();
 
+  const remboursementDe = (id) => (etat.resultat?.remboursements ?? []).find((r) => r.charge_id === id);
+
+  /** Tiroir sous un extra avancé : qui a payé, qui envoie combien, et SA case « Remboursement
+   *  fait ». Montants du moteur (part_centimes) et de la ligne, rien de calculé ici. */
+  function tiroirRemboursement(id, montant) {
+    const r = remboursementDe(id);
+    if (!r) return "";
+    const phrase = r.rembourse ? `${txt(r.doit)} a remboursé ${txt(r.payeur)} ✓`
+      : `${txt(r.doit)} envoie <span class="mono">${euros(r.part_centimes)}</span> à ${txt(r.payeur)}`;
+    return `<div class="remboursement-extra${r.rembourse ? " fait" : ""}" data-remboursement="${id}">
+      ${caseACocher({ id, cochee: r.rembourse, titre: "Remboursement fait", attr: "rembourser" })}
+      <div class="remboursement-texte">
+        <span class="remboursement-avance">${txt(r.payeur)} a déjà payé <span class="mono">${euros(montant)}</span></span>
+        <strong class="remboursement-phrase">${phrase}</strong>
+        <span class="remboursement-case">Remboursement fait</span>
+      </div>
+    </div>`;
+  }
+
   const ligne = (c) => {
     // Montant toujours en positif (D-053, cohérent avec la liste unifiée) : une ligne de ce
     // mois sort du commun comme une charge normale, son signe en base reste négatif, mais rien
@@ -43,6 +62,7 @@ export function creerUiExtras(api, etat, cb) {
       ${repere ? `<span class="repere financement ${repere.classe}">${txt(repere.texte)}</span>` : ""}
       ${fait ? `<span class="repere mc-fait">✓ ${[etat.lignes[c.id].fait_par, jourMois(fait)].filter(Boolean).join(" · ")}</span>` : ""}
       <span class="mono valeur">${euros(m)}</span>
+      ${tiroirRemboursement(c.id, m)}
       <button type="button" class="btn-lien changer-financement" data-changer-financement="${c.id}">Changer le financement</button>
     </div>`;
   };
@@ -103,39 +123,26 @@ export function creerUiExtras(api, etat, cb) {
       { ok: true, message: messageDuChoix(choix), champsLigne: champsFinancement(choix), mouvementLie: null }, rendre);
   }
 
-  /** Case « Remboursement fait » : pose (ou retire) `rembourse_le`/`rembourse_par` sur toutes les
-   *  lignes du solde. Le solde et les parts viennent du moteur (etat.resultat), pas d'ici. */
-  async function basculerRemboursement(rendre) {
-    const toutes = etat.resultat?.remboursements ?? [];
-    const restantes = toutes.filter((r) => !r.rembourse);
-    const cibles = [...new Set((restantes.length ? restantes : toutes).map((r) => r.charge_id))];
-    const champsLigne = restantes.length
-      ? { rembourse_le: new Date().toISOString(), rembourse_par: etat.prenom ?? null }
-      : { rembourse_le: null, rembourse_par: null };
-    await appliquerLot(cibles.map((chargeId) => ({ chargeId, prep: { ok: true, champsLigne, mouvementLie: null } })),
-      restantes.length ? "Remboursement noté." : "Remboursement annulé.", rendre);
+  /** Case « Remboursement fait » d'UN extra : pose (ou retire) `rembourse_le`/`rembourse_par` sur
+   *  cette seule ligne, par le cycle commun appliquerLot. */
+  async function cocherRemboursement(chargeId, rendre) {
+    const fait = remboursementDe(chargeId)?.rembourse;
+    const champsLigne = fait
+      ? { rembourse_le: null, rembourse_par: null }
+      : { rembourse_le: new Date().toISOString(), rembourse_par: etat.prenom ?? null };
+    await appliquerLot([{ chargeId, prep: { ok: true, champsLigne, mouvementLie: null } }],
+      fait ? "Remboursement annulé." : "Remboursement noté.", rendre);
   }
 
-  /** Encadré « Remboursements entre vous » : une ligne par avance non remboursée, le solde net en
-   *  une phrase, la case qui le marque fait. Rien s'il n'y a aucune avance ce mois. */
+  /** Récapitulatif « En un seul virement », sans case : seulement s'il reste au moins deux
+   *  remboursements non faits. Le solde vient du moteur (etat.resultat.soldeRemboursements). */
   function htmlRemboursements() {
-    const toutes = etat.resultat?.remboursements ?? [];
-    if (!toutes.length) return "";
-    const restantes = toutes.filter((r) => !r.rembourse);
-    const solde = etat.resultat.soldeRemboursements;
-    const lignes = restantes.map((r) => `<li>${txt(chargeDe(r.charge_id)?.libelle ?? "")} · payé par ${txt(r.payeur)} ·
-      ${txt(r.doit)} lui doit <span class="mono">${euros(r.part_centimes)}</span></li>`).join("");
-    const phrase = restantes.length === 0 ? "Remboursements faits ✓"
-      : solde ? `${txt(solde.de)} vire <span class="mono">${euros(solde.montant_centimes)}</span> à ${txt(solde.vers)}`
-        : "Rien à virer : vos avances se compensent";
-    return `<section class="remboursements${restantes.length ? "" : " fait"}" aria-label="Remboursements entre vous">
-      <h3>Remboursements entre vous</h3>
-      ${lignes ? `<ul>${lignes}</ul>` : ""}
-      <div class="remboursement-solde" data-remboursement>
-        ${caseACocher({ id: "solde", cochee: restantes.length === 0, titre: "Remboursement fait", attr: "rembourser" })}
-        <div class="remboursement-texte"><strong class="remboursement-phrase">${phrase}</strong>
-          <span class="remboursement-case">Remboursement fait</span></div>
-      </div>
+    const restantes = (etat.resultat?.remboursements ?? []).filter((r) => !r.rembourse);
+    const solde = etat.resultat?.soldeRemboursements;
+    if (restantes.length < 2 || !solde) return "";
+    return `<section class="remboursements" aria-label="Remboursements entre vous">
+      <strong class="remboursement-phrase">En un seul virement : ${txt(solde.de)} vire
+        <span class="mono">${euros(solde.montant_centimes)}</span> à ${txt(solde.vers)}</strong>
     </section>`;
   }
 
@@ -175,11 +182,13 @@ export function creerUiExtras(api, etat, cb) {
     for (const b of racine.querySelectorAll("[data-changer-financement]")) {
       b.addEventListener("click", () => changerFinancement(Number(b.dataset.changerFinancement), rendre));
     }
-    const rembourser = racine.querySelector("[data-remboursement]");
-    rembourser?.addEventListener("click", () => basculerRemboursement(rendre));
-    rembourser?.querySelector("[data-rembourser]")?.addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); basculerRemboursement(rendre); }
-    });
+    for (const zone of racine.querySelectorAll("[data-remboursement]")) {
+      const id = Number(zone.dataset.remboursement);
+      zone.addEventListener("click", () => cocherRemboursement(id, rendre));
+      zone.querySelector("[data-rembourser]")?.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") { e.preventDefault(); cocherRemboursement(id, rendre); }
+      });
+    }
     brancherCycles(racine, (id) => basculerValidation(Number(id), rendre));
   }
 

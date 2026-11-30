@@ -13,3 +13,4 @@
 | task-009 | Extra avancé par l'un : bot | Livre |
 | task-010 | Profil mails pour l'agenda | Livre |
 | task-011 | Veille des mails vers l'agenda | Livre |
+| task-012 | Une case de remboursement par extra | Valide |

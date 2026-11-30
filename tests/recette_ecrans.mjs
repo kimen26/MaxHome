@@ -515,52 +515,67 @@ const GESTES = [
       if (cases) throw new Error(`mois-virement-automatique : ${cases} case(s) cochable(s) sur un virement automatique.`);
       await page.waitForTimeout(150);
     } },
-  // Extra avancé par l'un (task-008) : feuille « Payé par <prénom> », encadré « Remboursements entre
-  // vous » (deux avances croisées, un seul virement), case 48 px, contraste, coche, rollback sur échec.
+  // Extra avancé par l'un (task-008, task-012) : sous chaque extra, « <payeur> a déjà payé », « <doit> envoie X à
+  // <payeur> » et SA case 48 px ; l'encadré du bas ne garde que « En un seul virement » (sans case, si >= 2 ouverts).
   { ecran: "mois", moduleDefaut: "mois", nom: "mois-remboursements",
     geste: async (page) => {
       const largeur = page.viewportSize().width;
-      const encadre = page.locator("#ajustements .remboursements");
-      await encadre.waitFor({ timeout: 3000 });
-      await encadre.scrollIntoViewIfNeeded();
-      const lu = async () => (await encadre.innerText()).replace(/\s+/g, " ");
-      const avant = await lu();
-      for (const mot of ["Remboursements entre vous", "Voyage en Italie · payé par Claudia · Yann lui doit 1 435,00 €",
-        "Cadeaux de Noël · payé par Yann · Claudia lui doit 250,00 €", "Yann vire 1 185,00 € à Claudia"]) {
-        if (!avant.replace(/ | /g, " ").includes(mot.replace(/ | /g, " "))) throw new Error(`mois-remboursements : « ${mot} » absent de : ${avant}`);
+      const norm = (t) => t.replace(/[  ]/g, " ").replace(/\s+/g, " ");
+      const tiroir = (libelle) => page.locator("#ajustements .ligne.extra").filter({ hasText: libelle }).locator(".remboursement-extra");
+      const lu = async (libelle) => norm(await tiroir(libelle).innerText());
+      const recap = page.locator("#ajustements .remboursements");
+      const voyage = "Voyage en Italie", cadeaux = "Cadeaux de Noël";
+      await tiroir(voyage).waitFor({ timeout: 3000 });
+      await tiroir(voyage).scrollIntoViewIfNeeded();
+      const attendu = [[voyage, ["Claudia a déjà payé", "Yann envoie 1 435,00 € à Claudia"]],
+        [cadeaux, ["Yann a déjà payé", "Claudia envoie 250,00 € à Yann"]]];
+      for (const [lib, mots] of attendu) {
+        const t = await lu(lib);
+        for (const mot of mots) if (!t.includes(mot)) throw new Error(`mois-remboursements : « ${mot} » absent sous ${lib} : ${t}`);
       }
-      // Cibles >= 48 px (case et ligne cliquable) et contraste du repère « Payé par » >= 4.5:1 (mesures, L-016).
+      // Récapitulatif : « En un seul virement » tant que les deux sont ouverts, sans aucune case.
+      const recapTexte = async () => ((await recap.count()) ? norm(await recap.innerText()) : "");
+      if (!(await recapTexte()).includes("En un seul virement : Yann vire 1 185,00 € à Claudia")) throw new Error(`mois-remboursements : récapitulatif : « ${await recapTexte()} »`);
+      if (await page.locator("#ajustements .remboursements .case, #ajustements .remboursements [data-remboursement]").count()) throw new Error("mois-remboursements : case dans le récapitulatif");
+      // Mesures (L-016) : case >= 48 x 48, ligne cliquable >= 48, contraste des phrases >= 4.5, aucun débordement.
       const mesures = await page.evaluate(() => {
-        const r = (s) => document.querySelector(s).getBoundingClientRect();
         const rgb = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
         const lum = (c) => { const [a, b, d] = rgb(c).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * a + 0.7152 * b + 0.0722 * d; };
-        const rep = document.querySelector("#ajustements .repere.financement-avance");
-        const st = getComputedStyle(rep);
-        const [h, b] = [lum(st.color), lum(st.backgroundColor)].sort((x, y) => y - x);
-        return { case: r("#ajustements .remboursements .case"), ligne: r("#ajustements [data-remboursement]"),
-          contraste: (h + 0.05) / (b + 0.05), repere: rep.textContent.trim(), debord: document.documentElement.scrollWidth - innerWidth };
+        const fondDe = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(c)) return c; } return "rgb(255,255,255)"; };
+        const contraste = (el) => { const [h, b] = [lum(getComputedStyle(el).color), lum(fondDe(el))].sort((x, y) => y - x); return (h + 0.05) / (b + 0.05); };
+        const tiroirs = [...document.querySelectorAll("#ajustements .remboursement-extra")];
+        return { n: tiroirs.length,
+          cases: tiroirs.map((t) => t.querySelector(".case").getBoundingClientRect()).map((r) => [r.width, r.height]),
+          lignes: tiroirs.map((t) => t.getBoundingClientRect().height),
+          contrastes: tiroirs.flatMap((t) => [...t.querySelectorAll(".remboursement-avance, .remboursement-phrase, .remboursement-case")].map(contraste)),
+          debord: document.documentElement.scrollWidth - innerWidth };
       });
-      if (mesures.case.width < 47.5 || mesures.case.height < 47.5) throw new Error(`mois-remboursements : case ${mesures.case.width}x${mesures.case.height} < 48`);
-      if (mesures.ligne.height < 47.5) throw new Error(`mois-remboursements : ligne ${mesures.ligne.height} < 48`);
-      if (mesures.contraste < 4.5) throw new Error(`mois-remboursements : contraste du repère ${mesures.contraste.toFixed(2)} < 4.5`);
-      if (!/^Payé par (Claudia|Yann)$/.test(mesures.repere)) throw new Error(`mois-remboursements : repère « ${mesures.repere} »`);
+      if (mesures.n !== 2) throw new Error(`mois-remboursements : ${mesures.n} tiroir(s) au lieu de 2`);
+      for (const [w, h] of mesures.cases) if (w < 47.5 || h < 47.5) throw new Error(`mois-remboursements : case ${w}x${h} < 48`);
+      for (const h of mesures.lignes) if (h < 47.5) throw new Error(`mois-remboursements : ligne ${h} < 48`);
+      const pire = Math.min(...mesures.contrastes);
+      if (pire < 4.5) throw new Error(`mois-remboursements : contraste ${pire.toFixed(2)} < 4.5`);
       if (mesures.debord > 0) throw new Error(`mois-remboursements : débordement horizontal de ${mesures.debord}px`);
-      await encadre.evaluate((e) => e.scrollIntoView({ block: "center" }));
+      await tiroir(voyage).evaluate((e) => e.scrollIntoView({ block: "center" }));
       await page.screenshot({ path: path.join(SORTIE, `mois-remboursements-vue-${largeur}.png`) });
-      // Échec d'écriture : l'état d'avant revient (rollback), aucun « faits ».
+      // Échec d'écriture : l'état d'avant revient (rollback), aucun « a remboursé ».
       await page.evaluate(() => { window.__bouchonEchecEcriture = true; });
-      await page.click("#ajustements [data-remboursement]");
+      await tiroir(voyage).click();
       await page.waitForFunction(() => document.querySelector("#toast, .toast")?.textContent?.length > 0, null, { timeout: 3000 }).catch(() => {});
       await page.waitForTimeout(300);
-      if ((await lu()).includes("Remboursements faits")) throw new Error("mois-remboursements : l'échec n'a pas remis l'état d'avant");
+      if ((await lu(voyage)).includes("a remboursé")) throw new Error("mois-remboursements : l'échec n'a pas remis l'état d'avant");
       await page.evaluate(() => { window.__bouchonEchecEcriture = false; });
-      // Écriture réussie : l'encadré passe à « Remboursements faits ✓ ».
-      await page.click("#ajustements [data-remboursement]");
-      await page.waitForFunction(() => /Remboursements faits ✓/.test(document.querySelector("#ajustements .remboursements")?.textContent ?? ""), null, { timeout: 3000 });
+      // Écriture réussie : seul le Voyage passe à « a remboursé ✓ », les Cadeaux restent « envoie ».
+      await tiroir(voyage).click();
+      await page.waitForFunction(() => [...document.querySelectorAll("#ajustements .ligne.extra")].some((l) => /Voyage en Italie/.test(l.textContent) && /Yann a remboursé Claudia ✓/.test(l.textContent)), null, { timeout: 3000 });
       await page.waitForTimeout(150);
+      const tCadeaux = await lu(cadeaux);
+      if (!tCadeaux.includes("Claudia envoie 250,00 € à Yann") || tCadeaux.includes("a remboursé")) throw new Error(`mois-remboursements : les Cadeaux ont bougé : ${tCadeaux}`);
+      // Il n'en reste qu'un d'ouvert : le récapitulatif disparaît.
+      if (await recap.count()) throw new Error(`mois-remboursements : récapitulatif encore là : « ${await recapTexte()} »`);
       await page.screenshot({ path: path.join(SORTIE, `mois-remboursements-faits-${largeur}.png`) });
-      await page.click("#ajustements [data-remboursement]"); // on remet l'état de départ pour les gestes suivants
-      await page.waitForFunction(() => /vire/.test(document.querySelector("#ajustements .remboursements")?.textContent ?? ""), null, { timeout: 3000 });
+      await tiroir(voyage).click(); // on remet l'état de départ pour les gestes suivants
+      await page.waitForFunction(() => /En un seul virement/.test(document.querySelector("#ajustements .remboursements")?.textContent ?? ""), null, { timeout: 3000 });
       // Feuille « D'où vient l'argent ? » : « Payé par » pour chaque membre, choix >= 48 px.
       await page.click('#ajustements [data-changer-financement="12"]');
       await page.waitForSelector("#feuille:not([hidden]) .feuille-financement", { timeout: 3000 });
