@@ -1,6 +1,11 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-30 — Chaque extra avancé dit qui a payé et qui doit combien
+- Sous un extra payé par l'un de vous : « Claudia a déjà payé … », « Yann envoie … à Claudia », et sa propre case
+  « Remboursement fait », qui ne coche que cet extra. Le virement unique qui solde tout reste écrit en bas.
+- Le bot et l'écran donnent le même montant au centime près.
+
 ## 2026-11-30 — Les billets reçus par mail arrivent tout seuls dans l'agenda
 - À 7h30, 12h30 et 18h30, le bot lit toute la boîte du foyer : trains, vols, hébergements et rendez-vous datés vont
   dans l'agenda, avec un message dans le groupe. L'heure locale et le numéro du vol ou du train sont dans le titre.

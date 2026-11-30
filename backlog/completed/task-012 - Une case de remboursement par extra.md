@@ -1,7 +1,7 @@
 ---
 id: task-012
 title: Montrer sous chaque extra avancé qui a payé, qui doit combien, avec sa propre case
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [ecran, budget]
 priority: high
@@ -82,6 +82,7 @@ Réutilisation : réutilisé : caseACocher, appliquerLot, soldeRemboursements du
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-30 · Valide · diff relu par l'orchestrateur, recette écrans verte, captures 360 et 320 ouvertes : une case par extra, récapitulatif sans case
+2026-11-30 · Livre · poussé sur master (72e5f78)
 
 ## Implementation Notes
 Fichiers : frontend/budget/ui-extras.js (diff +40 -39 environ), budget.css +9 -10, tests/recette_ecrans.mjs +45 -30 environ.
