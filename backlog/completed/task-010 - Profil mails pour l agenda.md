@@ -1,7 +1,7 @@
 ---
 id: task-010
 title: Rendre l'extraction d'agenda réutilisable pour toute la boîte mail
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [bot, agenda]
 priority: high
@@ -80,6 +80,7 @@ Réutilisation : réutilisé : valider_saisie, ClientLecture, _json ; extrait au
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-30 · Valide · diff relu (profil école par défaut, aucun appel changé), boite_mails inscrit au registre, pytest tests/bot 905 verts rejoué
+2026-11-30 · Livre · poussé sur master (5a08a55), veille planifiée 07:30 12:30 18:30
 
 ## Implementation Notes
 - Étape 1 faite : `scripts/bot/ecole_agenda.py` +37 -16 (dataclass `Profil`, `PROFIL_ECOLE`, `PROFIL_MAILS`, `profil=PROFIL_ECOLE` dans `_saisie`, `lire_evenements`, `ligne`, `ajouter`). Constantes PREFIXE/POUR/POUR_DEFAUT/_PROMPT gardées.

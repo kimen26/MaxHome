@@ -1,7 +1,7 @@
 ---
 id: task-011
 title: Noter dans l'agenda les dates des mails du foyer, trois fois par jour
-status: Valide
+status: Livre
 assignee: [executant]
 labels: [bot, agenda]
 priority: high
@@ -84,6 +84,7 @@ gmail.requete_boite/boite_mails ; neuf : la décision « nouveaux » et le passa
 ## Verdict
 (décision de l'orchestrateur)
 2026-11-30 · Valide · diff relu, 918 verts rejoués, passage réel : 2 vols ajoutés (heures corrigées, consigne resserrée), modèle muet ne marque plus rien vu, tâche planifiée 07:30 12:30 18:30 lancée code 0
+2026-11-30 · Livre · poussé sur master (5a08a55), veille planifiée 07:30 12:30 18:30
 
 ## Implementation Notes
 - Fichiers : scripts/bot/veille_mails.py (+152), scripts/setup_task_mails.ps1 (+33), tests/bot/test_veille_mails.py (+121).

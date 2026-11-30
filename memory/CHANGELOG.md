@@ -1,6 +1,11 @@
 # CHANGELOG
 _Se remplit à la release, en vidant les lanes terminées de TODO.md._
 
+## 2026-11-30 — Les billets reçus par mail arrivent tout seuls dans l'agenda
+- À 7h30, 12h30 et 18h30, le bot lit toute la boîte du foyer : trains, vols, hébergements et rendez-vous datés vont
+  dans l'agenda, avec un message dans le groupe. L'heure locale et le numéro du vol ou du train sont dans le titre.
+- Un billet de l'un de vous trois classé en spam est lu quand même.
+
 ## 2026-11-29 — Qui rembourse qui se voit d'un coup d'œil
 - Un extra peut être « Payé par Claudia » ou « Payé par Yann » : il ne gonfle plus les virements au commun, et
   l'encadré « Remboursements entre vous » dit en une phrase qui vire combien à qui, avec une case « Remboursement fait ».
