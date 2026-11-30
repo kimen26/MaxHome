@@ -21,6 +21,7 @@ from outils import registre
 VAR_JETON = "MAXHOME_GOOGLE_JETON"
 VAR_CLIENT = "MAXHOME_GOOGLE_OAUTH_CLIENT"
 NOM_OUTIL = "ecole_mails"
+NOM_BOITE = "boite_mails"
 URL_MESSAGES = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
 URL_PROFIL = "https://gmail.googleapis.com/gmail/v1/users/me/profile"
 CHEMINS_AUTORISES = (
@@ -144,12 +145,21 @@ def _json(reponse):
     return reponse.json()
 
 
-def ecole_mails(client, expediteurs, jours=JOURS_DEFAUT, maximum=MAILS_MAX):
-    """Derniers mails des `expediteurs` : liste de {id, date, de, objet, texte}. Lecture seule (client gardé)."""
-    if not expediteurs:
-        return []
-    liste = _json(client.get(URL_MESSAGES, params={"q": _requete(expediteurs, jours), "maxResults": maximum},
-                             timeout=DELAI_S))
+def requete_boite(jours, exclus, surs):
+    """Requêtes Gmail de toute la boîte : la principale (sans corbeille, spam, promotions, réseaux sociaux, ni
+    `exclus`) et, si `surs` n'est pas vide, une seconde pour récupérer ces expéditeurs sûrs classés en spam.
+    Les adresses viennent de l'appelant."""
+    principale = f"newer_than:{int(jours)}d -in:trash -in:spam -category:promotions -category:social"
+    if exclus:
+        principale += f" -from:({' OR '.join(exclus)})"
+    requetes = [principale]
+    if surs:
+        requetes.append(f"in:spam newer_than:{int(jours)}d from:({' OR '.join(surs)})")
+    return requetes
+
+
+def _lire_requete(client, requete, maximum):
+    liste = _json(client.get(URL_MESSAGES, params={"q": requete, "maxResults": maximum}, timeout=DELAI_S))
     mails = []
     for ref in liste.get("messages", []) or []:
         message = _json(client.get(f"{URL_MESSAGES}/{ref['id']}", params={"format": "full"}, timeout=DELAI_S))
@@ -157,7 +167,20 @@ def ecole_mails(client, expediteurs, jours=JOURS_DEFAUT, maximum=MAILS_MAX):
     return mails
 
 
+def ecole_mails(client, expediteurs, jours=JOURS_DEFAUT, maximum=MAILS_MAX):
+    """Derniers mails des `expediteurs` : liste de {id, date, de, objet, texte}. Lecture seule (client gardé)."""
+    if not expediteurs:
+        return []
+    return _lire_requete(client, _requete(expediteurs, jours), maximum)
+
+
+def boite_mails(client, requete, maximum=MAILS_MAX):
+    """Mails d'une requête Gmail quelconque : même format, même client gardé (mêmes chemins autorisés)."""
+    return _lire_requete(client, requete, maximum)
+
+
 def assurer_inscrit():
     """Inscrit l'outil au registre s'il n'y est pas (idempotent : appelé à chaque usage)."""
-    if not registre.inscrit(NOM_OUTIL):
-        registre.inscrire(NOM_OUTIL, registre.LECTURE, ecole_mails, CHEMINS_AUTORISES)
+    for nom, fonction in ((NOM_OUTIL, ecole_mails), (NOM_BOITE, boite_mails)):
+        if not registre.inscrit(nom):
+            registre.inscrire(nom, registre.LECTURE, fonction, CHEMINS_AUTORISES)

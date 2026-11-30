@@ -132,3 +132,38 @@ def test_veille_sans_nouveaute_n_appelle_pas_l_agenda(tmp_path):
     appels = []
     _passage(tmp_path, lambda b: appels.append(b) or [], [])
     assert appels == []
+
+
+# ---------- profil de la boîte entière (D-084) ----------
+def ajouter_mails(reponse, prompts=None):
+    agenda = Agenda()
+
+    def lancer(prompt):
+        if prompts is not None:
+            prompts.append(prompt)
+        return reponse
+    lignes = ea.ajouter(["Billet du 27/11 : Eurostar le 5 décembre"], lancer, agenda.lire, agenda.creer, AUJ,
+                        profil=ea.PROFIL_MAILS)
+    return lignes, agenda
+
+
+def test_profil_mails_trajet_sans_prefixe_ecole_et_pour_gardes():
+    lignes, agenda = ajouter_mails(sortie(ev("Eurostar Paris → Londres", "2026-12-05", "09:30", "11:00", "Famille"),
+                                          ev("Dentiste", "2026-12-06", "10:00", "11:00", "Claudia")))
+    assert [s["titre"] for s in agenda.crees] == ["Eurostar Paris → Londres", "Dentiste"]
+    assert [s["personne"] for s in agenda.crees] == ["Famille", "Claudia"]
+    assert lignes[0] == "• 05/12 09h30 : Eurostar Paris → Londres"
+
+
+def test_profil_mails_pour_inconnu_devient_famille_et_le_profil_ecole_reste_limite_a_max():
+    _, agenda = ajouter_mails(sortie(ev("Vol retour", "2026-12-09", "18:00", "20:00", "Tante Inconnue")))
+    assert agenda.crees[0]["personne"] == "Famille"
+    _, agenda = ajouter(sortie(ev("Réunion", pour="Claudia")))
+    assert agenda.crees[0]["personne"] == "Famille"
+
+
+def test_profil_mails_le_prompt_demande_l_heure_de_paris_et_les_deux_trajets():
+    prompts = []
+    ajouter_mails("[]", prompts)
+    assert "heure de Paris" in prompts[0] and "DEUX événements" in prompts[0] and "2026-11-28" in prompts[0]
+    assert "école de Max" not in prompts[0]

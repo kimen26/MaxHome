@@ -1290,3 +1290,16 @@ dépenses par catégorie ; le moteur rend la part due par l'autre selon la règl
 Yann : « tous les extras sont en 50/50 ». Le formulaire « Ligne de ce mois » pré-coche 50/50 ; le bot crée un extra
 50/50 sans demander, `extra <libellé> <montant> prorata` pour l'autre règle ; une règle dite mais inconnue se redemande.
 La règle reste une donnée par charge (invariant 3), seul le défaut change.
+
+## D-084 — Toute la boîte du foyer alimente l'agenda, trois fois par jour (2026-11-30)
+
+Yann : « regarde tous les jours, 7h30, 12h30 et 18h30, et s'il y a des emails avec des dates, tu les notes dans
+l'agenda ». La veille de l'école (D-073, D-076) ne lit que les expéditeurs de l'école : un Eurostar et un vol
+transférés dans la boîte du foyer n'étaient jamais vus (l'un était même classé en spam). Une veille à part,
+`veille_mails.py` (tâche planifiée MaxHome-VeilleMails), lit les mails NOUVEAUX de la boîte du foyer hors école,
+hors promotions et réseaux sociaux ; le spam n'est lu que pour les expéditeurs de confiance (paramètre en base
+`mails_expediteurs_surs`, jamais dans git). L'extraction reprend le cœur de `ecole_agenda` (appel isolé au modèle,
+création seule, validation, dédoublonnage), rendu paramétrable par un profil : 2e usage identique, donc extrait
+(règle des deux usages). Les heures sont ramenées à l'heure de Paris ; l'heure locale reste dans le titre. Chaque
+ajout est annoncé dans le groupe Telegram ; rien n'est posté si rien n'est ajouté. Seuls les mails qui arrivent
+dans la boîte du foyer sont lus : la boîte personnelle de chacun doit y transférer ses réservations.

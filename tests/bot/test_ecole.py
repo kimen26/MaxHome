@@ -115,6 +115,38 @@ def test_lister_et_lire_un_message_passent_meme_avec_une_query():
     assert len(session.requetes) == 2
 
 
+def test_requete_boite_exclut_promotions_reseaux_corbeille_et_spam_sans_requete_spam():
+    (principale,) = gmail.requete_boite(7, ["a@x.test", "b@x.test"], [])
+    assert principale == ("newer_than:7d -in:trash -in:spam -category:promotions -category:social "
+                          "-from:(a@x.test OR b@x.test)")
+
+
+def test_requete_boite_ajoute_la_requete_spam_seulement_pour_des_expediteurs_surs():
+    principale, spam = gmail.requete_boite(3, [], ["s@x.test"])
+    assert "-from" not in principale and "-in:spam" in principale
+    assert spam == "in:spam newer_than:3d from:(s@x.test)"
+
+
+def test_boite_mails_lit_par_le_client_garde_et_un_post_reste_bloque():
+    session = SessionGmail([mail()])
+    client = ClientLecture(session, gmail.NOM_OUTIL, gmail.CHEMINS_AUTORISES)
+    mails = gmail.boite_mails(client, "newer_than:2d", 10)
+    assert [m["id"] for m in mails] == [ID_MAIL]
+    assert session.requetes[0][2] == {"q": "newer_than:2d", "maxResults": 10}
+    with pytest.raises(EcritureBloquee):
+        client.post(gmail.URL_MESSAGES)
+
+
+def test_boite_mails_s_execute_par_le_registre_et_refuse_un_post():
+    gmail.assurer_inscrit()
+    gmail.assurer_inscrit()
+    session = SessionGmail([mail()])
+    mails = registre.executer_lecture(gmail.NOM_BOITE, session=session, requete="newer_than:1d", maximum=3)
+    assert [m["id"] for m in mails] == [ID_MAIL]
+    with pytest.raises(EcritureBloquee):
+        ClientLecture(session, gmail.NOM_BOITE, gmail.CHEMINS_AUTORISES).post(gmail.URL_MESSAGES)
+
+
 def test_l_outil_inscrit_refuse_un_post_meme_sur_un_chemin_permis():
     gmail.assurer_inscrit()
     assert registre.inscrit(gmail.NOM_OUTIL)
